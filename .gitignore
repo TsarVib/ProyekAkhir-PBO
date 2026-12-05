@@ -9,6 +9,7 @@ terbit/
 *.user
 *.suo
 .idea/
+*.docx
 
 ## Berkas sistem
 .DS_Store
