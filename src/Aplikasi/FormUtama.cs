@@ -43,8 +43,15 @@ public class FormUtama : Form
     {
         var layarAwal = new UcLayarAwal();
         layarAwal.MulaiBelajarDiklik += (_, _) => TampilkanPemilihanMode();
-        layarAwal.RiwayatDiklik += (_, _) => TampilkanLayar(new UcHistory());
+        layarAwal.RiwayatDiklik += (_, _) => TampilkanHistory();
         TampilkanLayar(layarAwal);
+    }
+
+    private void TampilkanHistory()
+    {
+        var history = new UcHistory(RiwayatPalsu.Ambil());
+        history.KembaliDiklik += (_, _) => TampilkanLayarAwal();
+        TampilkanLayar(history);
     }
 
     private void TampilkanPemilihanMode()
@@ -57,23 +64,35 @@ public class FormUtama : Form
                 return;
 
             var daftarSoal = DataSoalPalsu.Ambil(pemilihanMode.LevelTerpilih.Value);
-            TampilkanLayarBelajar(pemilihanMode.ModeTerpilih, pemilihanMode.LevelTerpilih.Value, daftarSoal, 0);
+            TampilkanLayarBelajar(pemilihanMode.ModeTerpilih, pemilihanMode.LevelTerpilih.Value, daftarSoal, 0, 0, 0);
         };
         TampilkanLayar(pemilihanMode);
     }
 
-    private void TampilkanLayarBelajar(string mode, TingkatKesulitan level, List<Soal> daftarSoal, int indeksSoal)
+    private void TampilkanLayarBelajar(
+        string mode,
+        TingkatKesulitan level,
+        List<Soal> daftarSoal,
+        int indeksSoal,
+        int skorSesi,
+        int jumlahBenar)
     {
         if (indeksSoal >= daftarSoal.Count)
         {
-            MessageBox.Show("Semua soal pada sesi ini telah selesai!", "Sesi Selesai", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            TampilkanLayarAwal();
+            var hasilSesi = new HasilSesiPalsu(DateTime.Now, mode, level, skorSesi, jumlahBenar, daftarSoal.Count);
+            TampilkanLayarHasil(hasilSesi);
             return;
         }
 
         var layarBelajar = new UcLayarBelajar(mode, level, daftarSoal, indeksSoal);
-        layarBelajar.JawabanDiperiksa += (_, e) => TampilkanUmpanBalik(mode, level, daftarSoal, indeksSoal, e.Hasil, e.Soal);
-        layarBelajar.SoalDilewati += (_, _) => TampilkanLayarBelajar(mode, level, daftarSoal, indeksSoal + 1);
+        layarBelajar.JawabanDiperiksa += (_, e) =>
+        {
+            int skorBaru = skorSesi + e.Hasil.PoinDiperoleh;
+            int benarBaru = jumlahBenar + (e.Hasil.Benar ? 1 : 0);
+            TampilkanUmpanBalik(mode, level, daftarSoal, indeksSoal, skorBaru, benarBaru, e.Hasil, e.Soal);
+        };
+        layarBelajar.SoalDilewati += (_, _) =>
+            TampilkanLayarBelajar(mode, level, daftarSoal, indeksSoal + 1, skorSesi, jumlahBenar);
         TampilkanLayar(layarBelajar);
     }
 
@@ -82,11 +101,22 @@ public class FormUtama : Form
         TingkatKesulitan level,
         List<Soal> daftarSoal,
         int indeksSoal,
+        int skorSesi,
+        int jumlahBenar,
         HasilEvaluasi hasil,
         Soal soal)
     {
         var umpanBalik = new UcUmpanBalik(hasil, soal);
-        umpanBalik.LanjutDiklik += (_, _) => TampilkanLayarBelajar(mode, level, daftarSoal, indeksSoal + 1);
+        umpanBalik.LanjutDiklik += (_, _) =>
+            TampilkanLayarBelajar(mode, level, daftarSoal, indeksSoal + 1, skorSesi, jumlahBenar);
         TampilkanLayar(umpanBalik);
+    }
+
+    private void TampilkanLayarHasil(HasilSesiPalsu hasilSesi)
+    {
+        var layarHasil = new UcLayarHasil(hasilSesi);
+        layarHasil.UlangiDiklik += (_, _) => TampilkanPemilihanMode();
+        layarHasil.KembaliKeMenuDiklik += (_, _) => TampilkanLayarAwal();
+        TampilkanLayar(layarHasil);
     }
 }
