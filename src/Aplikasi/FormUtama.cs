@@ -1,69 +1,62 @@
-using Aplikasi.Services;
-using Logika;
-using Logika.Contoh;
+using Aplikasi.Layar;
 
 namespace Aplikasi;
 
-/// <summary>
-/// CONTOH SAJA. Memperlihatkan pola: form disusun lewat kode (tanpa designer), tidak berisi logika
-/// (semuanya di proyek Logika), dan menerima penyimpanan lewat konstruktor kelas logika. Ganti isinya
-/// dengan tampilan aplikasi kelompok Anda; hapus bagian yang memakai Logika.Contoh bersama folder itu.
-/// </summary>
 public class FormUtama : Form
 {
-    private readonly Penghitung _penghitung;
-    private readonly Label _label;
+    private readonly Panel panelUtama;
 
     public FormUtama()
     {
-        try
-        {
-            _penghitung = new Penghitung(new PenyimpananBerkas("ProyekAkhirContoh"));
-        }
-        catch (Exception ex) when (ex is IOException or InvalidDataException)
-        {
-            MessageBox.Show(
-                $"{ex.Message}\nAplikasi dimulai dengan penyimpanan sementara.",
-                "Peringatan Berkas",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
-            _penghitung = new Penghitung(new PenyimpananMemori());
-        }
-
-        Text = "Kerangka Proyek Akhir (contoh)";
-        ClientSize = new Size(480, 240);
+        Text = "Algequest";
+        Size = new Size(1366, 768);
+        MinimumSize = new Size(1366, 768);
         StartPosition = FormStartPosition.CenterScreen;
 
-        _label = new Label
+        panelUtama = new Panel
         {
-            AutoSize = true,
-            Font = new Font("Segoe UI", 18),
-            Location = new Point(30, 40),
-        };
-        var tombol = new Button
-        {
-            Text = "Tambah",
-            Font = new Font("Segoe UI", 14),
-            Size = new Size(160, 52),
-            Location = new Point(30, 130),
-        };
-        tombol.Click += (_, _) =>
-        {
-            try
-            {
-                _penghitung.Tambah();
-            }
-            catch (IOException ex)
-            {
-                MessageBox.Show(ex.Message, "Gagal Menyimpan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            Perbarui();
+            Name = "panelUtama",
+            Dock = DockStyle.Fill,
         };
 
-        Controls.Add(_label);
-        Controls.Add(tombol);
-        Perbarui();
+        Controls.Add(panelUtama);
+        TampilkanLayarAwal();
     }
 
-    private void Perbarui() => _label.Text = $"Nilai tersimpan: {_penghitung.Nilai}";
+    public void TampilkanLayar(UserControl layar)
+    {
+        ArgumentNullException.ThrowIfNull(layar);
+
+        foreach (Control kontrolLama in panelUtama.Controls)
+        {
+            kontrolLama.Dispose();
+        }
+
+        panelUtama.Controls.Clear();
+        layar.Dock = DockStyle.Fill;
+        panelUtama.Controls.Add(layar);
+    }
+
+    private void TampilkanLayarAwal()
+    {
+        var layarAwal = new UcLayarAwal();
+        layarAwal.MulaiBelajarDiklik += (_, _) => TampilkanPemilihanMode();
+        layarAwal.RiwayatDiklik += (_, _) => TampilkanLayar(new UcHistory());
+        TampilkanLayar(layarAwal);
+    }
+
+    private void TampilkanPemilihanMode()
+    {
+        var pemilihanMode = new UcPemilihanMode();
+        pemilihanMode.KembaliDiklik += (_, _) => TampilkanLayarAwal();
+        pemilihanMode.MulaiDiklik += (_, _) =>
+        {
+            MessageBox.Show(
+                $"Mode: {pemilihanMode.ModeTerpilih}\nLevel: {pemilihanMode.LevelTerpilih}",
+                "Siap Memulai",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        };
+        TampilkanLayar(pemilihanMode);
+    }
 }
