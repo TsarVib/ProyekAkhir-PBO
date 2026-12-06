@@ -14,6 +14,9 @@ public class FormUtama : Form
         Size = new Size(1366, 768);
         MinimumSize = new Size(1366, 768);
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Normal;
+        ShowInTaskbar = true;
+        Opacity = 1;
 
         panelUtama = new Panel
         {
