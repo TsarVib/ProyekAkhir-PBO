@@ -26,8 +26,14 @@ public class PenyimpananBerkas : IPenyimpanan
     public void Simpan(string kunci, string nilai)
     {
         _data[kunci] = nilai;
-        try { File.WriteAllText(_jalur, JsonSerializer.Serialize(_data)); }
-        catch (IOException) { /* tidak tersimpan; aplikasi tetap berjalan */ }
+        try
+        {
+            File.WriteAllText(_jalur, JsonSerializer.Serialize(_data));
+        }
+        catch (IOException ex)
+        {
+            throw new IOException($"Gagal menyimpan data ke '{_jalur}'.", ex);
+        }
     }
 
     private Dictionary<string, string> Baca()
@@ -37,7 +43,11 @@ public class PenyimpananBerkas : IPenyimpanan
             if (File.Exists(_jalur))
                 return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_jalur)) ?? new();
         }
-        catch (Exception e) when (e is IOException or JsonException) { /* berkas rusak: mulai kosong */ }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            throw new InvalidDataException($"Berkas progres '{_jalur}' rusak atau tidak dapat dibaca.", ex);
+        }
+
         return new();
     }
 }

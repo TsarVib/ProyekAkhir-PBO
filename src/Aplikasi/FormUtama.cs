@@ -1,4 +1,5 @@
 using Aplikasi.Services;
+using Logika;
 using Logika.Contoh;
 
 namespace Aplikasi;
@@ -15,7 +16,19 @@ public class FormUtama : Form
 
     public FormUtama()
     {
-        _penghitung = new Penghitung(new PenyimpananBerkas("ProyekAkhirContoh"));
+        try
+        {
+            _penghitung = new Penghitung(new PenyimpananBerkas("ProyekAkhirContoh"));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException)
+        {
+            MessageBox.Show(
+                $"{ex.Message}\nAplikasi dimulai dengan penyimpanan sementara.",
+                "Peringatan Berkas",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            _penghitung = new Penghitung(new PenyimpananMemori());
+        }
 
         Text = "Kerangka Proyek Akhir (contoh)";
         ClientSize = new Size(480, 240);
@@ -36,7 +49,14 @@ public class FormUtama : Form
         };
         tombol.Click += (_, _) =>
         {
-            _penghitung.Tambah();
+            try
+            {
+                _penghitung.Tambah();
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(ex.Message, "Gagal Menyimpan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             Perbarui();
         };
 
