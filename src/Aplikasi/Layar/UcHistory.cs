@@ -89,12 +89,31 @@ public class UcHistory : UserControl
             Cursor = Cursors.Hand,
         };
         btnKembali.FlatAppearance.BorderSize = 1;
-        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         btnKembali.Click += (_, _) => KembaliDiklik?.Invoke(this, EventArgs.Empty);
 
         layoutUtama.Controls.Add(lblJudul, 0, 0);
         layoutUtama.Controls.Add(lblPetunjuk, 0, 1);
-        layoutUtama.Controls.Add(tabel, 0, 2);
+
+        if (riwayat.Count == 0)
+        {
+            var lblKosong = new Label
+            {
+                Text = "Belum ada riwayat latihan. Selesaikan satu sesi belajar untuk melihat catatanmu di sini.",
+                Font = new Font("Segoe UI", 15F, FontStyle.Regular),
+                ForeColor = Color.FromArgb(71, 85, 105),
+                BackColor = Color.White,
+                Padding = new Padding(24),
+                AutoSize = true,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+            };
+            layoutUtama.Controls.Add(lblKosong, 0, 2);
+        }
+        else
+        {
+            layoutUtama.Controls.Add(tabel, 0, 2);
+        }
+
         layoutUtama.Controls.Add(btnKembali, 0, 3);
 
         Controls.Add(layoutUtama);

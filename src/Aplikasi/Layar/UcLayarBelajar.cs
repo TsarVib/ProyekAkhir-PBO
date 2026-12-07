@@ -16,28 +16,38 @@ public class UcLayarBelajar : UserControl
     private readonly List<Soal> _daftarSoal;
     private readonly int _indeksSoal;
     private readonly Soal _soalAktif;
+    private readonly Func<string, HasilEvaluasi>? _pengirimJawaban;
     private readonly TextBox? _txtJawaban;
-    private readonly List<Button> _tombolLangkah = [];
+    private readonly List<Panel> _kartuLangkah = [];
     private int? _langkahDipilih;
 
     public event EventHandler<HasilEvaluasiEventArgs>? JawabanDiperiksa;
     public event EventHandler? SoalDilewati;
+    public event EventHandler? KeluarDiklik;
 
-    public UcLayarBelajar(string mode, TingkatKesulitan level, List<Soal> daftarSoal, int indeksSoal = 0)
+    public UcLayarBelajar(
+        string mode,
+        TingkatKesulitan level,
+        List<Soal> daftarSoal,
+        int indeksSoal = 0,
+        int? totalSoalSesi = null,
+        bool modeEndless = false,
+        Func<string, HasilEvaluasi>? pengirimJawaban = null)
     {
         if (string.IsNullOrWhiteSpace(mode))
             throw new ArgumentException("Mode wajib diisi.", nameof(mode));
         ArgumentNullException.ThrowIfNull(daftarSoal);
         if (daftarSoal.Count == 0)
             throw new ArgumentException("Daftar soal tidak boleh kosong.", nameof(daftarSoal));
-        if (indeksSoal < 0 || indeksSoal >= daftarSoal.Count)
+        if (indeksSoal < 0)
             throw new ArgumentOutOfRangeException(nameof(indeksSoal));
 
         _mode = mode;
         _level = level;
         _daftarSoal = daftarSoal;
         _indeksSoal = indeksSoal;
-        _soalAktif = daftarSoal[indeksSoal];
+        _soalAktif = daftarSoal[indeksSoal % daftarSoal.Count];
+        _pengirimJawaban = pengirimJawaban;
 
         BackColor = Color.FromArgb(245, 247, 250);
         Dock = DockStyle.Fill;
@@ -46,10 +56,9 @@ public class UcLayarBelajar : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
-            Padding = new Padding(60, 32, 60, 32),
+            RowCount = 6,
+            Padding = new Padding(60, 28, 60, 28),
         };
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -59,7 +68,7 @@ public class UcLayarBelajar : UserControl
 
         var lblHeader = new Label
         {
-            Text = $"{_mode} — Level: {_level}",
+            Text = $"{_mode} | Level: {_level}",
             Font = new Font("Segoe UI", 18F, FontStyle.Bold),
             ForeColor = Color.FromArgb(30, 41, 59),
             AutoSize = true,
@@ -73,113 +82,156 @@ public class UcLayarBelajar : UserControl
             Margin = new Padding(0, 0, 0, 20),
         };
 
+        int totalTampil = totalSoalSesi ?? _daftarSoal.Count;
+
         var lblNomorSoal = new Label
         {
-            Text = $"Soal {_indeksSoal + 1} dari {_daftarSoal.Count}",
+            Text = modeEndless
+                ? $"Soal {_indeksSoal + 1} (Mode Endless)"
+                : $"Soal {_indeksSoal + 1} dari {totalTampil}",
             Font = new Font("Segoe UI", 14F, FontStyle.Bold),
             ForeColor = Color.FromArgb(71, 85, 105),
             AutoSize = true,
             Margin = new Padding(0, 4, 20, 0),
         };
 
-        var progressBar = new ProgressBar
-        {
-            Minimum = 0,
-            Maximum = _daftarSoal.Count,
-            Value = _indeksSoal + 1,
-            Size = new Size(320, 28),
-        };
-
         panelProgres.Controls.Add(lblNomorSoal);
-        panelProgres.Controls.Add(progressBar);
 
-        var lblPertanyaan = new Label
+        if (!modeEndless)
         {
-            Text = _soalAktif.Pertanyaan,
-            Font = new Font("Segoe UI", 20F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(15, 23, 42),
-            AutoSize = true,
-            MaximumSize = new Size(1200, 0),
+            var progressBar = new ProgressBar
+            {
+                Minimum = 0,
+                Maximum = totalTampil,
+                Value = Math.Min(_indeksSoal + 1, totalTampil),
+                Size = new Size(320, 28),
+            };
+            panelProgres.Controls.Add(progressBar);
+        }
+
+        var lblPertanyaan = new PanelEkspresiMatematika(
+            _soalAktif.Pertanyaan,
+            new Font("Segoe UI", 20F, FontStyle.Bold),
+            Color.FromArgb(15, 23, 42),
+            1200)
+        {
             Margin = new Padding(0, 0, 0, 20),
+            Visible = _mode != "Detektif Persamaan",
         };
 
-        var panelLangkah = new FlowLayoutPanel
+        var panelLangkah = new TableLayoutPanel
         {
-            FlowDirection = FlowDirection.TopDown,
-            AutoSize = true,
-            WrapContents = false,
+            ColumnCount = 1,
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
             BackColor = Color.White,
             Padding = new Padding(20),
-            Margin = new Padding(0, 0, 0, 20),
+            Margin = new Padding(0, 0, 0, 16),
         };
+        panelLangkah.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
         var lblJudulLangkah = new Label
         {
-            Text = "Langkah Penyelesaian:",
+            Text = _mode == "Detektif Persamaan"
+                ? "Langkah Penyelesaian (klik langkah yang salah):"
+                : "Langkah Penyelesaian:",
             Font = new Font("Segoe UI", 14F, FontStyle.Bold),
             ForeColor = Color.FromArgb(51, 65, 85),
             AutoSize = true,
+            Anchor = AnchorStyles.None,
             Margin = new Padding(0, 0, 0, 10),
         };
-        panelLangkah.Controls.Add(lblJudulLangkah);
+        panelLangkah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panelLangkah.Controls.Add(lblJudulLangkah, 0, 0);
 
+        int barisLangkah = 1;
         foreach (var langkah in _soalAktif.Langkah)
         {
-            var lblItem = new Label
+            bool bisaDipilih = _mode == "Detektif Persamaan" && langkah.NomorLangkah > 1;
+            bool adalahSoalAwalDetektif = _mode == "Detektif Persamaan" && langkah.NomorLangkah == 1;
+            string teksLangkah = _mode == "Detektif Persamaan"
+                ? (adalahSoalAwalDetektif ? langkah.Ekspresi : $"{langkah.NomorLangkah - 1}: {langkah.Ekspresi}")
+                : $"{langkah.NomorLangkah}: {langkah.Ekspresi}";
+
+            var ekspresi = new PanelEkspresiMatematika(
+                teksLangkah,
+                new Font("Segoe UI", adalahSoalAwalDetektif ? 16F : 13.5F, adalahSoalAwalDetektif ? FontStyle.Bold : FontStyle.Regular),
+                Color.FromArgb(30, 41, 59),
+                1040);
+
+            panelLangkah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            if (!bisaDipilih)
             {
-                Text = $"Langkah {langkah.NomorLangkah}: {langkah.Ekspresi}  —  {langkah.Keterangan}",
-                Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(30, 41, 59),
+                ekspresi.Anchor = AnchorStyles.None;
+                ekspresi.Margin = new Padding(4, 2, 4, 10);
+                panelLangkah.Controls.Add(ekspresi, 0, barisLangkah++);
+                continue;
+            }
+
+            int nomor = langkah.NomorLangkah;
+            var kartu = new Panel
+            {
                 AutoSize = true,
-                MaximumSize = new Size(1140, 0),
+                MinimumSize = new Size(920, 44),
+                BackColor = Color.White,
+                Padding = new Padding(16, 8, 16, 8),
                 Margin = new Padding(0, 0, 0, 8),
+                Anchor = AnchorStyles.None,
+                Cursor = Cursors.Hand,
+                TabStop = true,
+                Tag = nomor,
             };
-            panelLangkah.Controls.Add(lblItem);
+            ekspresi.Cursor = Cursors.Hand;
+            kartu.Controls.Add(ekspresi);
+            kartu.Layout += (_, _) =>
+            {
+                ekspresi.Location = new Point(
+                    Math.Max(16, (kartu.ClientSize.Width - ekspresi.Width) / 2),
+                    Math.Max(8, (kartu.ClientSize.Height - ekspresi.Height) / 2));
+            };
+
+            kartu.Paint += (_, e) =>
+            {
+                bool terpilih = kartu.Tag is int n && _langkahDipilih == n;
+                var warnaBorder = terpilih
+                    ? Color.FromArgb(37, 99, 235)
+                    : (kartu.Focused ? Color.FromArgb(30, 41, 59) : Color.FromArgb(100, 116, 139));
+                int tebal = terpilih || kartu.Focused ? 2 : 1;
+                using var pena = new Pen(warnaBorder, tebal);
+                e.Graphics.DrawRectangle(pena, 0, 0, kartu.Width - 1, kartu.Height - 1);
+            };
+            kartu.GotFocus += (_, _) => kartu.Invalidate();
+            kartu.LostFocus += (_, _) => kartu.Invalidate();
+            kartu.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode is Keys.Enter or Keys.Space)
+                {
+                    e.SuppressKeyPress = true;
+                    PilihLangkah(nomor);
+                }
+            };
+
+            EventHandler klikHandler = (_, _) => PilihLangkah(nomor);
+            kartu.Click += klikHandler;
+            ekspresi.Click += klikHandler;
+
+            _kartuLangkah.Add(kartu);
+            panelLangkah.Controls.Add(kartu, 0, barisLangkah++);
         }
+
+        panelLangkah.RowCount = barisLangkah + 1;
+        panelLangkah.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         var panelInput = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = true,
-            Margin = new Padding(0, 0, 0, 20),
+            Margin = new Padding(0, 0, 0, 16),
+            Visible = _mode != "Detektif Persamaan",
         };
 
-        if (_mode == "Detektif Persamaan")
-        {
-            var lblPilih = new Label
-            {
-                Text = "Pilih langkah yang salah:",
-                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(30, 41, 59),
-                AutoSize = true,
-                Margin = new Padding(0, 10, 16, 0),
-            };
-            panelInput.Controls.Add(lblPilih);
-
-            foreach (var langkah in _soalAktif.Langkah)
-            {
-                int nomor = langkah.NomorLangkah;
-                var btnLangkah = new Button
-                {
-                    Text = $"Langkah {nomor}",
-                    Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-                    BackColor = Color.White,
-                    ForeColor = Color.FromArgb(30, 41, 59),
-                    FlatStyle = FlatStyle.Flat,
-                    Size = new Size(150, 48),
-                    Margin = new Padding(0, 0, 12, 8),
-                    Cursor = Cursors.Hand,
-                    Tag = nomor,
-                };
-                btnLangkah.FlatAppearance.BorderSize = 1;
-                btnLangkah.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-                btnLangkah.Click += (_, _) => PilihLangkah(nomor);
-
-                _tombolLangkah.Add(btnLangkah);
-                panelInput.Controls.Add(btnLangkah);
-            }
-        }
-        else
+        if (_mode != "Detektif Persamaan")
         {
             var lblInput = new Label
             {
@@ -195,6 +247,14 @@ public class UcLayarBelajar : UserControl
                 Font = new Font("Segoe UI", 15F, FontStyle.Regular),
                 Size = new Size(220, 40),
             };
+            _txtJawaban.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    PeriksaJawaban();
+                }
+            };
 
             panelInput.Controls.Add(lblInput);
             panelInput.Controls.Add(_txtJawaban);
@@ -204,6 +264,7 @@ public class UcLayarBelajar : UserControl
         {
             AutoSize = true,
             WrapContents = false,
+            Anchor = AnchorStyles.None,
         };
 
         var btnPeriksa = new Button
@@ -230,18 +291,37 @@ public class UcLayarBelajar : UserControl
             Cursor = Cursors.Hand,
         };
         btnLewati.FlatAppearance.BorderSize = 1;
-        btnLewati.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnLewati.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         btnLewati.Click += (_, _) => SoalDilewati?.Invoke(this, EventArgs.Empty);
 
         panelAksi.Controls.Add(btnPeriksa);
         panelAksi.Controls.Add(btnLewati);
 
+        if (modeEndless)
+        {
+            var btnKeluar = new Button
+            {
+                Text = "Keluar Sesi",
+                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+                BackColor = Color.FromArgb(254, 242, 242),
+                ForeColor = Color.FromArgb(185, 28, 28),
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(170, 54),
+                Margin = new Padding(16, 0, 0, 0),
+                Cursor = Cursors.Hand,
+            };
+            btnKeluar.FlatAppearance.BorderSize = 1;
+            btnKeluar.FlatAppearance.BorderColor = Color.FromArgb(185, 28, 28);
+            btnKeluar.Click += (_, _) => KeluarDiklik?.Invoke(this, EventArgs.Empty);
+            panelAksi.Controls.Add(btnKeluar);
+        }
+
         layoutUtama.Controls.Add(lblHeader, 0, 0);
         layoutUtama.Controls.Add(panelProgres, 0, 1);
         layoutUtama.Controls.Add(lblPertanyaan, 0, 2);
         layoutUtama.Controls.Add(panelLangkah, 0, 3);
-        layoutUtama.Controls.Add(panelInput, 0, 5);
-        layoutUtama.Controls.Add(panelAksi, 0, 6);
+        layoutUtama.Controls.Add(panelInput, 0, 4);
+        layoutUtama.Controls.Add(panelAksi, 0, 5);
 
         Controls.Add(layoutUtama);
     }
@@ -249,13 +329,13 @@ public class UcLayarBelajar : UserControl
     private void PilihLangkah(int nomorLangkah)
     {
         _langkahDipilih = nomorLangkah;
-        foreach (var tombol in _tombolLangkah)
+        foreach (var kartu in _kartuLangkah)
         {
-            bool terpilih = tombol.Tag is int n && n == nomorLangkah;
-            tombol.BackColor = terpilih ? Color.FromArgb(219, 234, 254) : Color.White;
-            tombol.ForeColor = terpilih ? Color.FromArgb(30, 64, 175) : Color.FromArgb(30, 41, 59);
-            tombol.FlatAppearance.BorderColor = terpilih ? Color.FromArgb(37, 99, 235) : Color.FromArgb(203, 213, 225);
-            tombol.FlatAppearance.BorderSize = terpilih ? 2 : 1;
+            bool terpilih = kartu.Tag is int n && n == nomorLangkah;
+            kartu.BackColor = terpilih ? Color.FromArgb(219, 234, 254) : Color.White;
+            if (kartu.Controls.Count > 0)
+                kartu.Controls[0].ForeColor = terpilih ? Color.FromArgb(30, 64, 175) : Color.FromArgb(30, 41, 59);
+            kartu.Invalidate();
         }
     }
 
@@ -267,6 +347,13 @@ public class UcLayarBelajar : UserControl
             if (!_langkahDipilih.HasValue)
             {
                 MessageBox.Show("Pilih salah satu langkah terlebih dahulu.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (_pengirimJawaban is not null)
+            {
+                var hasilDetektif = _pengirimJawaban(_langkahDipilih.Value.ToString());
+                JawabanDiperiksa?.Invoke(this, new HasilEvaluasiEventArgs(hasilDetektif, _soalAktif));
                 return;
             }
 

@@ -5,8 +5,9 @@ namespace Aplikasi.Layar;
 public class UcUmpanBalik : UserControl
 {
     public event EventHandler? LanjutDiklik;
+    public event EventHandler? KeluarDiklik;
 
-    public UcUmpanBalik(HasilEvaluasi hasil, Soal soal)
+    public UcUmpanBalik(HasilEvaluasi hasil, Soal soal, bool modeEndless = false)
     {
         ArgumentNullException.ThrowIfNull(hasil);
         ArgumentNullException.ThrowIfNull(soal);
@@ -46,13 +47,12 @@ public class UcUmpanBalik : UserControl
             Margin = new Padding(0, 0, 0, 20),
         };
 
-        var lblUmpanBalik = new Label
+        var lblUmpanBalik = new PanelEkspresiMatematika(
+            hasil.UmpanBalik,
+            new Font("Segoe UI", 15F, FontStyle.Regular),
+            Color.FromArgb(51, 65, 85),
+            1200)
         {
-            Text = hasil.UmpanBalik,
-            Font = new Font("Segoe UI", 15F, FontStyle.Regular),
-            ForeColor = Color.FromArgb(51, 65, 85),
-            AutoSize = true,
-            MaximumSize = new Size(1200, 0),
             Margin = new Padding(0, 0, 0, 24),
         };
 
@@ -72,27 +72,30 @@ public class UcUmpanBalik : UserControl
                 Margin = new Padding(0, 0, 0, 20),
             };
 
-            var lblJudulPenjelasan = new Label
+            bool sudahAdaPenjelasan = hasil.UmpanBalik.Contains(soal.Penjelasan, StringComparison.Ordinal);
+            if (!sudahAdaPenjelasan)
             {
-                Text = "Penjelasan:",
-                Font = new Font("Segoe UI", 15F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(153, 27, 27),
-                AutoSize = true,
-                Margin = new Padding(0, 0, 0, 8),
-            };
+                var lblJudulPenjelasan = new Label
+                {
+                    Text = "Penjelasan:",
+                    Font = new Font("Segoe UI", 15F, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(153, 27, 27),
+                    AutoSize = true,
+                    Margin = new Padding(0, 0, 0, 8),
+                };
 
-            var lblPenjelasan = new Label
-            {
-                Text = soal.Penjelasan,
-                Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(30, 41, 59),
-                AutoSize = true,
-                MaximumSize = new Size(1140, 0),
-                Margin = new Padding(0, 0, 0, 12),
-            };
+                var lblPenjelasan = new PanelEkspresiMatematika(
+                    soal.Penjelasan,
+                    new Font("Segoe UI", 14F, FontStyle.Regular),
+                    Color.FromArgb(30, 41, 59),
+                    1140)
+                {
+                    Margin = new Padding(0, 0, 0, 12),
+                };
 
-            panelPenjelasan.Controls.Add(lblJudulPenjelasan);
-            panelPenjelasan.Controls.Add(lblPenjelasan);
+                panelPenjelasan.Controls.Add(lblJudulPenjelasan);
+                panelPenjelasan.Controls.Add(lblPenjelasan);
+            }
 
             var langkahSalah = soal.Langkah.Where(l => l.AdalahSalah).ToList();
             if (langkahSalah.Count > 0)
@@ -109,14 +112,14 @@ public class UcUmpanBalik : UserControl
 
                 foreach (var langkah in langkahSalah)
                 {
-                    var lblLangkah = new Label
+                    int nomorTampil = Math.Max(1, langkah.NomorLangkah - 1);
+                    var lblLangkah = new PanelEkspresiMatematika(
+                        $"• Langkah {nomorTampil}: {langkah.Ekspresi} ({langkah.Keterangan})",
+                        new Font("Segoe UI", 14F, FontStyle.Regular),
+                        Color.FromArgb(30, 41, 59),
+                        1140)
                     {
-                        Text = $"• Langkah {langkah.NomorLangkah}: {langkah.Ekspresi} ({langkah.Keterangan})",
-                        Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-                        ForeColor = Color.FromArgb(30, 41, 59),
-                        AutoSize = true,
-                        MaximumSize = new Size(1140, 0),
-                        Margin = new Padding(0, 0, 0, 4),
+                        Margin = new Padding(0, 0, 0, 6),
                     };
                     panelPenjelasan.Controls.Add(lblLangkah);
                 }
@@ -124,6 +127,12 @@ public class UcUmpanBalik : UserControl
 
             layoutUtama.Controls.Add(panelPenjelasan, 0, 3);
         }
+
+        var panelAksi = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+        };
 
         var btnLanjut = new Button
         {
@@ -136,8 +145,28 @@ public class UcUmpanBalik : UserControl
             Cursor = Cursors.Hand,
         };
         btnLanjut.Click += (_, _) => LanjutDiklik?.Invoke(this, EventArgs.Empty);
+        panelAksi.Controls.Add(btnLanjut);
 
-        layoutUtama.Controls.Add(btnLanjut, 0, 5);
+        if (modeEndless)
+        {
+            var btnKeluar = new Button
+            {
+                Text = "Keluar Sesi",
+                Font = new Font("Segoe UI", 15F, FontStyle.Bold),
+                BackColor = Color.FromArgb(254, 242, 242),
+                ForeColor = Color.FromArgb(185, 28, 28),
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(190, 56),
+                Margin = new Padding(16, 0, 0, 0),
+                Cursor = Cursors.Hand,
+            };
+            btnKeluar.FlatAppearance.BorderSize = 1;
+            btnKeluar.FlatAppearance.BorderColor = Color.FromArgb(185, 28, 28);
+            btnKeluar.Click += (_, _) => KeluarDiklik?.Invoke(this, EventArgs.Empty);
+            panelAksi.Controls.Add(btnKeluar);
+        }
+
+        layoutUtama.Controls.Add(panelAksi, 0, 5);
         Controls.Add(layoutUtama);
     }
 }

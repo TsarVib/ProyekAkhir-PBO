@@ -43,9 +43,13 @@ public class PenyimpananBerkas : IPenyimpanan
             if (File.Exists(_jalur))
                 return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_jalur)) ?? new();
         }
-        catch (Exception ex) when (ex is IOException or JsonException)
+        catch (JsonException)
         {
-            throw new InvalidDataException($"Berkas progres '{_jalur}' rusak atau tidak dapat dibaca.", ex);
+            return new();
+        }
+        catch (IOException ex)
+        {
+            throw new InvalidDataException($"Berkas progres '{_jalur}' tidak dapat dibaca.", ex);
         }
 
         return new();

@@ -68,6 +68,16 @@ public class PengelolaSesi
         return hasil;
     }
 
+    public void LewatiSoal()
+    {
+        if (SesiSelesai)
+            throw new InvalidOperationException("Sesi sudah selesai.");
+        if (SoalSaatIni is null)
+            throw new InvalidOperationException("Sesi belum dimulai. Panggil MulaiSesi() terlebih dahulu.");
+
+        SoalSaatIni = BuatSoalBerikutnya();
+    }
+
     public void SelesaikanSesi()
     {
         if (SoalSaatIni is null && JumlahSoalDijawab == 0)
