@@ -20,11 +20,32 @@ public class DataProgres
     {
         ArgumentNullException.ThrowIfNull(hasil);
 
+        
+        int bintang = hasil.HitungBintang();
+
         _riwayatSesi.Add(hasil);
         _totalSkor += hasil.Skor;
-        _totalBintang += hasil.HitungBintang();
+        _totalBintang += bintang;
 
-        // TODO: aturan level dianggap selesai belum ditemukan. 
-        
+        if (!_levelSelesai.Contains(hasil.Level)
+            && HitungSoalBenar(hasil.Level) >= TargetSoalBenar(hasil.Level))
+        {
+            _levelSelesai.Add(hasil.Level);
+        }
     }
+
+    public int HitungSoalBenar(TingkatKesulitan level)
+    {
+        return _riwayatSesi
+            .Where(sesi => sesi.Level == level)
+            .Sum(sesi => sesi.JumlahBenar);
+    }
+
+    public static int TargetSoalBenar(TingkatKesulitan level) => level switch
+    {
+        TingkatKesulitan.Mudah => 10,
+        TingkatKesulitan.Sedang => 20,
+        TingkatKesulitan.Sulit => 30,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), "Tingkat kesulitan tidak valid.")
+    };
 }

@@ -45,7 +45,15 @@ public class HasilSesi
 
     public int HitungBintang()
     {
-        // TODO: aturan ambang bintang belum ditemukan. Tanyakan ke TsarVib sebelum mengisi.
-        throw new NotImplementedException();
+       if (JumlahBenar == TotalSoal)
+        return 3;
+
+    if (JumlahBenar == 0)
+        return 0;
+
+    if (JumlahBenar * 2 <= TotalSoal)
+        return 1;
+
+    return 2;
     }
 }
