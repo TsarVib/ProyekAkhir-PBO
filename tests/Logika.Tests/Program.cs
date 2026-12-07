@@ -29,6 +29,8 @@ void Uji(string nama, Action aksi)
     Console.WriteLine($"PASS: {nama}");
 }
 
+bool Dekat(double a, double b) => Math.Abs(a - b) < 0.0001;
+
 Uji("SumberAcakDeterministik_SeedSamaIdentik", () =>
 {
     var a = new SumberAcakDeterministik(42);
@@ -108,6 +110,89 @@ Uji("PengelolaSesi_ModeEndless", () =>
     sesi.SelesaikanSesi();
     Pastikan(sesi.SesiSelesai && sesi.SoalSaatIni is null, "SelesaikanSesi harus mengakhiri sesi.");
 });
+
+// ===== Pengujian #9: HasilSesi, DataProgres, ProgresBelajar =====
+
+Uji("HasilSesi_HitungKetelitianPersen", () =>
+{
+    var tanggal = new DateTime(2026, 12, 7);
+
+    var delapanDariSepuluh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 80, 8, 10, tanggal);
+    var nolDariSepuluh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 0, 0, 10, tanggal);
+    var semuaBenar = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 100, 10, 10, tanggal);
+    var tigaDariTujuh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 30, 3, 7, tanggal);
+
+    Pastikan(Dekat(delapanDariSepuluh.HitungKetelitianPersen(), 80.0), "8 dari 10 harus 80%.");
+    Pastikan(Dekat(nolDariSepuluh.HitungKetelitianPersen(), 0.0), "0 dari 10 harus 0%.");
+    Pastikan(Dekat(semuaBenar.HitungKetelitianPersen(), 100.0), "10 dari 10 harus 100%.");
+    Pastikan(Dekat(tigaDariTujuh.HitungKetelitianPersen(), 42.857142857), "3 dari 7 harus sekitar 42,857%.");
+});
+
+Uji("HasilSesi_ValidasiKonstruktor", () =>
+{
+    var tanggal = new DateTime(2026, 12, 7);
+
+    PastikanMelempar<ArgumentException>(() => new HasilSesi(" ", TingkatKesulitan.Mudah, 10, 1, 2, tanggal), "nama mode kosong");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", (TingkatKesulitan)99, 10, 1, 2, tanggal), "level tidak valid");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, -1, 1, 2, tanggal), "skor negatif");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, 0, 0, tanggal), "total soal nol");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, 11, 10, tanggal), "jumlah benar melebihi total soal");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, -1, 10, tanggal), "jumlah benar negatif");
+});
+
+Uji("DataProgres_KeadaanAwalDanTolakNull", () =>
+{
+    var data = new DataProgres();
+    Pastikan(data.TotalSkor == 0 && data.TotalBintang == 0, "Total awal harus 0.");
+    Pastikan(data.LevelSelesai.Count == 0 && data.RiwayatSesi.Count == 0, "Daftar awal harus kosong.");
+    PastikanMelempar<ArgumentNullException>(() => data.TambahHasilSesi(null!), "hasil null harus ditolak.");
+});
+
+Uji("ProgresBelajar_KonstruktorTolakNull", () =>
+{
+    PastikanMelempar<ArgumentNullException>(() => new ProgresBelajar(null!), "penyimpanan null harus ditolak.");
+});
+
+Uji("ProgresBelajar_MuatKosongMenjadiProgresAwal", () =>
+{
+    var progres = new ProgresBelajar(new PenyimpananMemori());
+    int jumlahEvent = 0;
+    progres.ProgresBerubah += (_, _) => jumlahEvent++;
+
+    progres.MuatProgres();
+
+    Pastikan(progres.Data.RiwayatSesi.Count == 0 && progres.Data.TotalSkor == 0, "Pemakaian pertama harus menghasilkan progres kosong.");
+    Pastikan(jumlahEvent == 1, "Event ProgresBerubah harus terpicu satu kali.");
+});
+
+Uji("ProgresBelajar_DataKorupMelemparExceptionKhusus", () =>
+{
+    var isiKorup = new[]
+    {
+        "bukan json",
+        "null",
+        "[{\"NamaMode\":\"Dummy\",\"Level\":0,\"Skor\":10,\"JumlahBenar\":5,\"TotalSoal\":2,\"TanggalSelesai\":\"2026-12-07T00:00:00\"}]"
+    };
+
+    foreach (var isi in isiKorup)
+    {
+        var penyimpanan = new PenyimpananMemori();
+        penyimpanan.Simpan("progres", isi);
+        var progres = new ProgresBelajar(penyimpanan);
+        PastikanMelempar<DataProgresTidakValidException>(() => progres.MuatProgres(), $"isi korup harus ditolak: {isi}");
+    }
+});
+
+// SEMENTARA: ganti dengan test simpan-muat yang sebenarnya setelah HitungBintang() terisi.
+Uji("ProgresBelajar_DataValidSampaiKeHitungBintang_Sementara", () =>
+{
+    var penyimpanan = new PenyimpananMemori();
+    penyimpanan.Simpan("progres", "[{\"NamaMode\":\"Dummy\",\"Level\":0,\"Skor\":10,\"JumlahBenar\":1,\"TotalSoal\":2,\"TanggalSelesai\":\"2026-12-07T00:00:00\"}]");
+    var progres = new ProgresBelajar(penyimpanan);
+
+    PastikanMelempar<NotImplementedException>(() => progres.MuatProgres(), "data valid harus terbaca sampai ke HitungBintang.");
+});
+
 
 Console.WriteLine($"Semua {lulus} pengujian lulus.");
 
