@@ -9,10 +9,17 @@ public class UcPemilihanMode : UserControl
     private readonly Button _btnLevel1;
     private readonly Button _btnLevel2;
     private readonly Button _btnLevel3;
+    private readonly Button _btnKurang5;
+    private readonly TextBox _txtJumlahSoal;
+    private readonly Button _btnTambah5;
+    private readonly Button _btnEndless;
     private readonly Button _btnMulai;
+    private bool _jumlahDipilih = true;
+    private bool _sedangUbahTeks;
 
     public string? ModeTerpilih { get; private set; }
     public TingkatKesulitan? LevelTerpilih { get; private set; }
+    public int? JumlahSoalTerpilih { get; private set; } = 5;
 
     public event EventHandler? MulaiDiklik;
     public event EventHandler? KembaliDiklik;
@@ -26,9 +33,11 @@ public class UcPemilihanMode : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
-            Padding = new Padding(60, 40, 60, 40),
+            RowCount = 9,
+            Padding = new Padding(60, 32, 60, 32),
         };
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -40,6 +49,7 @@ public class UcPemilihanMode : UserControl
         var lblJudul = new Label
         {
             Text = "Pilih Mode & Tingkat Kesulitan",
+            UseMnemonic = false,
             Font = new Font("Segoe UI", 24F, FontStyle.Bold),
             ForeColor = Color.FromArgb(30, 41, 59),
             AutoSize = true,
@@ -100,6 +110,61 @@ public class UcPemilihanMode : UserControl
         panelLevel.Controls.Add(_btnLevel2);
         panelLevel.Controls.Add(_btnLevel3);
 
+        var lblJumlah = new Label
+        {
+            Text = "3. Pilih Jumlah Soal:",
+            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+            ForeColor = Color.FromArgb(51, 65, 85),
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 12),
+        };
+
+        var panelJumlah = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 20),
+        };
+
+        _btnKurang5 = BuatTombolPilihan("- 5", 80);
+        _btnKurang5.Margin = new Padding(0, 0, 8, 12);
+        _btnKurang5.Click += (_, _) => UbahJumlahSoal(-5);
+
+        _txtJumlahSoal = new TextBox
+        {
+            Text = "5",
+            Font = new Font("Segoe UI", 18F, FontStyle.Bold),
+            TextAlign = HorizontalAlignment.Center,
+            BackColor = Color.FromArgb(219, 234, 254),
+            ForeColor = Color.FromArgb(30, 64, 175),
+            BorderStyle = BorderStyle.FixedSingle,
+            Size = new Size(110, 64),
+            Margin = new Padding(0, 10, 8, 12),
+        };
+        _txtJumlahSoal.KeyPress += (_, e) =>
+        {
+            if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+                e.Handled = true;
+        };
+        _txtJumlahSoal.TextChanged += (_, _) => PerbaruiDariTextBox();
+        _txtJumlahSoal.Enter += (_, _) =>
+        {
+            if (JumlahSoalTerpilih is null)
+                PerbaruiDariTextBox();
+        };
+
+        _btnTambah5 = BuatTombolPilihan("+ 5", 80);
+        _btnTambah5.Margin = new Padding(0, 0, 24, 12);
+        _btnTambah5.Click += (_, _) => UbahJumlahSoal(5);
+
+        _btnEndless = BuatTombolPilihan("Endless", 190);
+        _btnEndless.Click += (_, _) => PilihEndless();
+
+        panelJumlah.Controls.Add(_btnKurang5);
+        panelJumlah.Controls.Add(_txtJumlahSoal);
+        panelJumlah.Controls.Add(_btnTambah5);
+        panelJumlah.Controls.Add(_btnEndless);
+
         var panelAksi = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -118,7 +183,7 @@ public class UcPemilihanMode : UserControl
             Cursor = Cursors.Hand,
         };
         btnKembali.FlatAppearance.BorderSize = 1;
-        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         btnKembali.Click += (_, _) => KembaliDiklik?.Invoke(this, EventArgs.Empty);
 
         _btnMulai = new Button
@@ -142,7 +207,9 @@ public class UcPemilihanMode : UserControl
         layoutUtama.Controls.Add(panelMode, 0, 2);
         layoutUtama.Controls.Add(lblLevel, 0, 3);
         layoutUtama.Controls.Add(panelLevel, 0, 4);
-        layoutUtama.Controls.Add(panelAksi, 0, 6);
+        layoutUtama.Controls.Add(lblJumlah, 0, 5);
+        layoutUtama.Controls.Add(panelJumlah, 0, 6);
+        layoutUtama.Controls.Add(panelAksi, 0, 8);
 
         Controls.Add(layoutUtama);
     }
@@ -161,7 +228,7 @@ public class UcPemilihanMode : UserControl
             Cursor = Cursors.Hand,
         };
         tombol.FlatAppearance.BorderSize = 1;
-        tombol.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        tombol.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         return tombol;
     }
 
@@ -182,16 +249,73 @@ public class UcPemilihanMode : UserControl
         PerbaruiStatusMulai();
     }
 
-    private static void AturGayaPilihan(Button tombol, bool terpilih)
+    private void UbahJumlahSoal(int delta)
     {
-        tombol.BackColor = terpilih ? Color.FromArgb(219, 234, 254) : Color.White;
-        tombol.ForeColor = terpilih ? Color.FromArgb(30, 64, 175) : Color.FromArgb(30, 41, 59);
-        tombol.FlatAppearance.BorderColor = terpilih ? Color.FromArgb(37, 99, 235) : Color.FromArgb(203, 213, 225);
-        tombol.FlatAppearance.BorderSize = terpilih ? 2 : 1;
+        int nilaiSaatIni = int.TryParse(_txtJumlahSoal.Text.Trim(), out int parsed) && parsed > 0
+            ? parsed
+            : 5;
+
+        int nilaiBaru = JumlahSoalTerpilih is null
+            ? nilaiSaatIni
+            : Math.Max(5, nilaiSaatIni + delta);
+
+        _sedangUbahTeks = true;
+        _txtJumlahSoal.Text = nilaiBaru.ToString();
+        _sedangUbahTeks = false;
+
+        SetJumlahTetap(nilaiBaru);
     }
+
+    private void PerbaruiDariTextBox()
+    {
+        if (_sedangUbahTeks)
+            return;
+
+        if (int.TryParse(_txtJumlahSoal.Text.Trim(), out int jumlah) && jumlah > 0)
+        {
+            SetJumlahTetap(jumlah);
+        }
+        else
+        {
+            _jumlahDipilih = false;
+            JumlahSoalTerpilih = null;
+            AturGayaPilihan(_btnEndless, false);
+            AturGayaTextBox(false);
+            PerbaruiStatusMulai();
+        }
+    }
+
+    private void SetJumlahTetap(int jumlah)
+    {
+        _jumlahDipilih = true;
+        JumlahSoalTerpilih = jumlah;
+        AturGayaPilihan(_btnEndless, false);
+        AturGayaTextBox(true);
+        PerbaruiStatusMulai();
+    }
+
+    private void PilihEndless()
+    {
+        _jumlahDipilih = true;
+        JumlahSoalTerpilih = null;
+        AturGayaPilihan(_btnEndless, true);
+        AturGayaTextBox(false);
+        PerbaruiStatusMulai();
+    }
+
+    private void AturGayaTextBox(bool aktif)
+    {
+        _txtJumlahSoal.BackColor = aktif ? Color.FromArgb(219, 234, 254) : Color.White;
+        _txtJumlahSoal.ForeColor = aktif ? Color.FromArgb(30, 64, 175) : Color.FromArgb(100, 116, 139);
+    }
+
+    private static void AturGayaPilihan(Button tombol, bool terpilih)
+        => GayaTombol.AturPilihan(tombol, terpilih);
 
     private void PerbaruiStatusMulai()
     {
-        _btnMulai.Enabled = !string.IsNullOrWhiteSpace(ModeTerpilih) && LevelTerpilih.HasValue;
+        _btnMulai.Enabled = !string.IsNullOrWhiteSpace(ModeTerpilih)
+            && LevelTerpilih.HasValue
+            && _jumlahDipilih;
     }
 }

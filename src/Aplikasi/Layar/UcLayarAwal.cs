@@ -7,7 +7,7 @@ public class UcLayarAwal : UserControl
     public event EventHandler? MulaiBelajarDiklik;
     public event EventHandler? RiwayatDiklik;
 
-    public UcLayarAwal()
+    public UcLayarAwal(List<HasilSesiPalsu>? riwayat = null)
     {
         BackColor = Color.FromArgb(245, 247, 250);
         Dock = DockStyle.Fill;
@@ -46,11 +46,10 @@ public class UcLayarAwal : UserControl
             Margin = new Padding(0, 0, 0, 24),
         };
 
-        // Dashboard progres (tampilan saja dari data palsu)
-        var riwayat = RiwayatPalsu.Ambil();
-        int totalSkor = riwayat.Sum(r => r.Skor);
-        int totalBintang = riwayat.Sum(r => r.Bintang);
-        int levelSelesai = riwayat.Select(r => r.Level).Distinct().Count();
+        var daftarRiwayat = riwayat ?? [];
+        int totalSkor = daftarRiwayat.Sum(r => r.Skor);
+        int totalBintang = daftarRiwayat.Sum(r => r.Bintang);
+        int levelSelesai = daftarRiwayat.Select(r => r.Level).Distinct().Count();
 
         var panelDashboard = new FlowLayoutPanel
         {
@@ -81,7 +80,7 @@ public class UcLayarAwal : UserControl
 
         var btnPanduan = BuatTombol("Panduan", Color.White, Color.FromArgb(30, 41, 59));
         btnPanduan.FlatAppearance.BorderSize = 1;
-        btnPanduan.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnPanduan.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         btnPanduan.Click += (_, _) => TampilkanPanduan();
 
         panelTombol.Controls.Add(btnMulaiBelajar);

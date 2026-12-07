@@ -61,7 +61,7 @@ public class UcLayarHasil : UserControl
         panelKartu.Controls.Add(BuatBarisInfo($"Level: {hasil.Level}"));
         panelKartu.Controls.Add(BuatBarisInfo($"Total Skor: {hasil.Skor}"));
         panelKartu.Controls.Add(BuatBarisInfo($"Jawaban Benar: {hasil.JumlahBenar} dari {hasil.JumlahSoal} soal"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Bintang: {teksBintang} ({hasil.Bintang}/3)", Color.FromArgb(202, 138, 4)));
+        panelKartu.Controls.Add(BuatBarisInfo($"Bintang: {teksBintang} ({hasil.Bintang}/3)", Color.FromArgb(146, 64, 14)));
 
         var panelAksi = new FlowLayoutPanel
         {
@@ -93,7 +93,7 @@ public class UcLayarHasil : UserControl
             Cursor = Cursors.Hand,
         };
         btnMenu.FlatAppearance.BorderSize = 1;
-        btnMenu.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnMenu.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
         btnMenu.Click += (_, _) => KembaliKeMenuDiklik?.Invoke(this, EventArgs.Empty);
 
         panelAksi.Controls.Add(btnUlangi);
