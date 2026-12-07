@@ -23,6 +23,28 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
 - **Bagian yang dipakai:** `tests/Logika.Tests/Logika.Tests.csproj` dan `tests/Logika.Tests/Program.cs` (6 skenario uji).
 - **Yang diubah dari hasil AI:** Mengganti rancangan awal `MSTest` menjadi console test runner tanpa dependensi eksternal agar dapat dijalankan secara offline.
 
+### Mode `DetektifPersamaan`, Generator Soal Acak, & Pembaruan UI (Issue `#5`)
+- **Prompt (ringkas):** Membagi issue `#5` menjadi langkah kecil, mengimplementasikan `DetektifPersamaan` untuk membangkitkan soal acak pada level `Mudah`, `Sedang` (minimal 4 langkah dengan pecahan/pembagian & perkalian), dan `Sulit` (distributif & pecahan dua ruas) dengan injeksi 1 kesalahan terstruktur, menambahkan pemilih jumlah soal (`- 5` / `+ 5` & *endless*), merender pecahan bertumpuk, serta menjadikan tiap langkah penyelesaian sebagai tombol pilihan.
+- **Bagian yang dipakai:**
+  - `src/Logika/DetektifPersamaan.cs` dan `src/Logika/JawabanDetektifTidakValidException.cs`
+  - `src/Logika/PengelolaSesi.cs` (`LewatiSoal()`)
+  - `src/Aplikasi/Layar/PanelEkspresiMatematika.cs`, `GayaTombol.cs`, `UcPemilihanMode.cs`, `UcLayarBelajar.cs`, `UcUmpanBalik.cs`, `FormUtama.cs`
+  - `src/Aplikasi/Services/PenyimpananRiwayat.cs` dan `tests/Logika.Tests/Program.cs` (tambahan 4 skenario uji untuk `DetektifPersamaan` & integrasinya)
+- **Yang diubah dari hasil AI:**
+  - Mengubah injeksi kesalahan agar posisi langkah salah (`posisiSalah`) diacak di seluruh langkah penyelesaian, bukan selalu di langkah 2.
+  - Memecah langkah pindah ruas pada level `Sedang` dan `Sulit` agar setiap langkah hanya berisi satu perpindahan atau operasi saja.
+  - Menghapus nomor langkah pada persamaan awal, menyembunyikan soal berulang di kiri atas dan clue di kanan langkah, memusatkan kartu langkah & tombol aksi, serta menyelaraskan nomor langkah pada umpan balik agar sesuai dengan tombol yang diklik (`NomorLangkah - 1`).
+  - Memperbaiki urutan `SetStyle(..., SupportsTransparentBackColor, true)` sebelum `BackColor = Color.Transparent` dan menambahkan *word wrap* pada `PanelEkspresiMatematika` agar umpan balik panjang tidak terpotong.
+
+### Audit Kode, Bug, & Kebersihan UI (`ponytail-audit` & `antislop`)
+- **Prompt (ringkas):** Mengaudit keseluruhan kode untuk mencari bug logika, risiko kehilangan data/crash, duplikasi, kontras warna, aksesibilitas keyboard, dan komentar yang tidak perlu.
+- **Bagian yang dipakai:**
+  - Perbaikan bug pada `FormUtama.cs` (`TampilkanLayar` aman saat dispose, soal dilewati tidak dihitung pada mode *endless*, serta sesi `0/0` tidak disimpan ke riwayat).
+  - Pemulihan aman di `PenyimpananBerkas.cs` saat `progres.json` rusak, pencegahan duplikasi teks penjelasan di `UcUmpanBalik.cs`, status kosong di `UcHistory.cs`, `UseMnemonic = false` di `UcPemilihanMode.cs`, kontras border & bintang di beberapa layar, dukungan keyboard (`Tab`/`Enter`/`Space`) di `UcLayarBelajar.cs`, serta penghapusan `src/Logika/Contoh/` dan duplikat `PenyimpananBerkasJson.cs`.
+- **Yang diubah dari hasil AI:**
+  - Mengecualikan temuan untuk mode `Equation Solver` karena mode tersebut belum dikembangkan pada tahap ini.
+  - Tidak membuat proyek pengujian UI WinForms terpisah agar struktur proyek tetap sederhana; verifikasi dilakukan lewat `Logika.Tests` dan build `Aplikasi.csproj`.
+
 ## Anggota 2
 
 ## Anggota 3
