@@ -1,4 +1,4 @@
-using Aplikasi.Dummy;
+using Logika;
 
 namespace Aplikasi.Layar;
 
@@ -6,7 +6,7 @@ public class UcHistory : UserControl
 {
     public event EventHandler? KembaliDiklik;
 
-    public UcHistory(List<HasilSesiPalsu> riwayat)
+    public UcHistory(IReadOnlyList<HasilSesi> riwayat)
     {
         ArgumentNullException.ThrowIfNull(riwayat);
 
@@ -71,11 +71,11 @@ public class UcHistory : UserControl
         foreach (var item in riwayat)
         {
             tabel.Rows.Add(
-                item.Tanggal.ToString("dd/MM/yyyy HH:mm"),
-                item.Mode,
+                item.TanggalSelesai.ToString("dd/MM/yyyy HH:mm"),
+                item.NamaMode,
                 item.Level.ToString(),
                 item.Skor,
-                $"{item.JumlahBenar}/{item.JumlahSoal}");
+                $"{item.JumlahBenar}/{item.TotalSoal}");
         }
 
         var btnKembali = new Button
