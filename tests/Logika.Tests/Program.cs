@@ -29,6 +29,11 @@ void Uji(string nama, Action aksi)
     Console.WriteLine($"PASS: {nama}");
 }
 
+bool Dekat(double a, double b) => Math.Abs(a - b) < 0.0001;
+
+HasilSesi Buat(TingkatKesulitan level, int skor, int benar, int total)
+    => new HasilSesi("Dummy", level, skor, benar, total, new DateTime(2026, 12, 7));
+
 Uji("SumberAcakDeterministik_SeedSamaIdentik", () =>
 {
     var a = new SumberAcakDeterministik(42);
@@ -109,6 +114,8 @@ Uji("PengelolaSesi_ModeEndless", () =>
     Pastikan(sesi.SesiSelesai && sesi.SoalSaatIni is null, "SelesaikanSesi harus mengakhiri sesi.");
 });
 
+// ===== Pengujian #5: DetektifPersamaan (milik TsarVib) =====
+
 Uji("DetektifPersamaan_BuatSoalAcakSemuaLevel_TepatSatuLangkahSalah", () =>
 {
     var mode = new DetektifPersamaan(new SumberAcakDeterministik(123));
@@ -187,6 +194,149 @@ Uji("Integrasi_PengelolaSesi_DenganDetektifPersamaan_DanLewatiSoal", () =>
 
     Pastikan(sesi.SesiSelesai && sesi.JumlahSoalDijawab == 2 && sesi.JumlahBenar == 1 && sesi.SkorSesi == 30,
         "Ringkasan akhir PengelolaSesi dengan DetektifPersamaan tidak sesuai.");
+});
+
+// ===== Pengujian #9: HasilSesi, DataProgres, ProgresBelajar =====
+
+Uji("HasilSesi_HitungKetelitianPersen", () =>
+{
+    var tanggal = new DateTime(2026, 12, 7);
+
+    var delapanDariSepuluh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 80, 8, 10, tanggal);
+    var nolDariSepuluh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 0, 0, 10, tanggal);
+    var semuaBenar = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 100, 10, 10, tanggal);
+    var tigaDariTujuh = new HasilSesi("Dummy", TingkatKesulitan.Mudah, 30, 3, 7, tanggal);
+
+    Pastikan(Dekat(delapanDariSepuluh.HitungKetelitianPersen(), 80.0), "8 dari 10 harus 80%.");
+    Pastikan(Dekat(nolDariSepuluh.HitungKetelitianPersen(), 0.0), "0 dari 10 harus 0%.");
+    Pastikan(Dekat(semuaBenar.HitungKetelitianPersen(), 100.0), "10 dari 10 harus 100%.");
+    Pastikan(Dekat(tigaDariTujuh.HitungKetelitianPersen(), 42.857142857), "3 dari 7 harus sekitar 42,857%.");
+});
+
+Uji("HasilSesi_ValidasiKonstruktor", () =>
+{
+    var tanggal = new DateTime(2026, 12, 7);
+
+    PastikanMelempar<ArgumentException>(() => new HasilSesi(" ", TingkatKesulitan.Mudah, 10, 1, 2, tanggal), "nama mode kosong");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", (TingkatKesulitan)99, 10, 1, 2, tanggal), "level tidak valid");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, -1, 1, 2, tanggal), "skor negatif");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, 0, 0, tanggal), "total soal nol");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, 11, 10, tanggal), "jumlah benar melebihi total soal");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => new HasilSesi("Dummy", TingkatKesulitan.Mudah, 10, -1, 10, tanggal), "jumlah benar negatif");
+});
+
+Uji("DataProgres_KeadaanAwalDanTolakNull", () =>
+{
+    var data = new DataProgres();
+    Pastikan(data.TotalSkor == 0 && data.TotalBintang == 0, "Total awal harus 0.");
+    Pastikan(data.LevelSelesai.Count == 0 && data.RiwayatSesi.Count == 0, "Daftar awal harus kosong.");
+    PastikanMelempar<ArgumentNullException>(() => data.TambahHasilSesi(null!), "hasil null harus ditolak.");
+});
+
+Uji("ProgresBelajar_KonstruktorTolakNull", () =>
+{
+    PastikanMelempar<ArgumentNullException>(() => new ProgresBelajar(null!), "penyimpanan null harus ditolak.");
+});
+
+Uji("ProgresBelajar_MuatKosongMenjadiProgresAwal", () =>
+{
+    var progres = new ProgresBelajar(new PenyimpananMemori());
+    int jumlahEvent = 0;
+    progres.ProgresBerubah += (_, _) => jumlahEvent++;
+
+    progres.MuatProgres();
+
+    Pastikan(progres.Data.RiwayatSesi.Count == 0 && progres.Data.TotalSkor == 0, "Pemakaian pertama harus menghasilkan progres kosong.");
+    Pastikan(jumlahEvent == 1, "Event ProgresBerubah harus terpicu satu kali.");
+});
+
+Uji("ProgresBelajar_DataKorupMelemparExceptionKhusus", () =>
+{
+    var isiKorup = new[]
+    {
+        "bukan json",
+        "null",
+        "[{\"NamaMode\":\"Dummy\",\"Level\":0,\"Skor\":10,\"JumlahBenar\":5,\"TotalSoal\":2,\"TanggalSelesai\":\"2026-12-07T00:00:00\"}]"
+    };
+
+    foreach (var isi in isiKorup)
+    {
+        var penyimpanan = new PenyimpananMemori();
+        penyimpanan.Simpan("progres", isi);
+        var progres = new ProgresBelajar(penyimpanan);
+        PastikanMelempar<DataProgresTidakValidException>(() => progres.MuatProgres(), $"isi korup harus ditolak: {isi}");
+    }
+});
+
+Uji("HasilSesi_HitungBintang", () =>
+{
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 10, 10).HitungBintang() == 3, "100% harus 3 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 9, 10).HitungBintang() == 2, "90% harus 2 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 6, 10).HitungBintang() == 2, "60% harus 2 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 5, 10).HitungBintang() == 1, "tepat 50% harus 1 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 4, 7).HitungBintang() == 2, "57,1% harus 2 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 3, 7).HitungBintang() == 1, "42,9% harus 1 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 1, 2).HitungBintang() == 1, "1 dari 2 (50%) harus 1 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 1, 10).HitungBintang() == 1, "1 dari 10 harus 1 bintang.");
+    Pastikan(Buat(TingkatKesulitan.Mudah, 0, 0, 10).HitungBintang() == 0, "0 benar harus 0 bintang.");
+});
+
+Uji("DataProgres_TambahHasilSesi_TotalDanRiwayat", () =>
+{
+    var data = new DataProgres();
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Mudah, 850, 8, 10));
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Mudah, 600, 5, 10));
+
+    Pastikan(data.TotalSkor == 1450, "850 + 600 harus 1450.");
+    Pastikan(data.TotalBintang == 3, "2 bintang + 1 bintang harus 3.");
+    Pastikan(data.RiwayatSesi.Count == 2, "Riwayat harus berisi 2 sesi.");
+});
+
+Uji("DataProgres_LevelSelesaiDijumlahkanLintasSesi", () =>
+{
+    var data = new DataProgres();
+
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Mudah, 100, 6, 10));
+    Pastikan(data.HitungSoalBenar(TingkatKesulitan.Mudah) == 6, "Total benar Mudah harus 6.");
+    Pastikan(data.LevelSelesai.Count == 0, "6 benar belum cukup untuk Mudah.");
+
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Sedang, 100, 4, 10));
+    Pastikan(data.LevelSelesai.Count == 0, "Soal benar di Sedang tidak boleh ikut dihitung ke Mudah.");
+
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Mudah, 100, 4, 10));
+    Pastikan(data.LevelSelesai.Count == 1 && data.LevelSelesai[0] == TingkatKesulitan.Mudah, "6 + 4 benar di Mudah harus menyelesaikan Mudah.");
+
+    data.TambahHasilSesi(Buat(TingkatKesulitan.Mudah, 100, 5, 10));
+    Pastikan(data.LevelSelesai.Count == 1, "Level yang sama tidak boleh tercatat dua kali.");
+});
+
+Uji("DataProgres_TargetSoalBenarPerLevel", () =>
+{
+    Pastikan(DataProgres.TargetSoalBenar(TingkatKesulitan.Mudah) == 10, "Mudah = 10");
+    Pastikan(DataProgres.TargetSoalBenar(TingkatKesulitan.Sedang) == 20, "Sedang = 20");
+    Pastikan(DataProgres.TargetSoalBenar(TingkatKesulitan.Sulit) == 30, "Sulit = 30");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => DataProgres.TargetSoalBenar((TingkatKesulitan)99), "level tidak valid");
+});
+
+Uji("ProgresBelajar_SimpanLaluMuatUlangSama", () =>
+{
+    var penyimpanan = new PenyimpananMemori();
+    var awal = new ProgresBelajar(penyimpanan);
+    int jumlahEvent = 0;
+    awal.ProgresBerubah += (_, _) => jumlahEvent++;
+
+    awal.CatatHasilSesi(Buat(TingkatKesulitan.Mudah, 850, 8, 10));
+    awal.CatatHasilSesi(Buat(TingkatKesulitan.Mudah, 600, 5, 10));
+    Pastikan(jumlahEvent == 2, "Event harus terpicu sekali per sesi yang dicatat.");
+
+    var baru = new ProgresBelajar(penyimpanan);
+    baru.MuatProgres();
+
+    Pastikan(baru.Data.RiwayatSesi.Count == 2, "Riwayat harus pulih 2 sesi.");
+    Pastikan(baru.Data.TotalSkor == 1450, "Total skor harus pulih 1450.");
+    Pastikan(baru.Data.TotalBintang == 3, "Total bintang harus pulih 3.");
+    Pastikan(baru.Data.LevelSelesai.Count == 1 && baru.Data.LevelSelesai[0] == TingkatKesulitan.Mudah, "Level selesai harus pulih.");
+    Pastikan(baru.Data.RiwayatSesi[0].TanggalSelesai == new DateTime(2026, 12, 7), "Tanggal harus pulih sama.");
 });
 
 Console.WriteLine($"Semua {lulus} pengujian lulus.");
