@@ -1,4 +1,4 @@
-using Aplikasi.Dummy;
+using Logika;
 
 namespace Aplikasi.Layar;
 
@@ -7,7 +7,7 @@ public class UcLayarHasil : UserControl
     public event EventHandler? UlangiDiklik;
     public event EventHandler? KembaliKeMenuDiklik;
 
-    public UcLayarHasil(HasilSesiPalsu hasil)
+    public UcLayarHasil(HasilSesi hasil)
     {
         ArgumentNullException.ThrowIfNull(hasil);
 
@@ -55,13 +55,14 @@ public class UcLayarHasil : UserControl
             Margin = new Padding(0, 0, 0, 28),
         };
 
-        string teksBintang = new string('★', hasil.Bintang) + new string('☆', 3 - hasil.Bintang);
+        int bintang = hasil.HitungBintang();
+        string teksBintang = new string('★', bintang) + new string('☆', 3 - bintang);
 
-        panelKartu.Controls.Add(BuatBarisInfo($"Mode: {hasil.Mode}"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Mode: {hasil.NamaMode}"));
         panelKartu.Controls.Add(BuatBarisInfo($"Level: {hasil.Level}"));
         panelKartu.Controls.Add(BuatBarisInfo($"Total Skor: {hasil.Skor}"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Jawaban Benar: {hasil.JumlahBenar} dari {hasil.JumlahSoal} soal"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Bintang: {teksBintang} ({hasil.Bintang}/3)", Color.FromArgb(146, 64, 14)));
+        panelKartu.Controls.Add(BuatBarisInfo($"Jawaban Benar: {hasil.JumlahBenar} dari {hasil.TotalSoal} soal"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Bintang: {teksBintang} ({bintang}/3)", Color.FromArgb(146, 64, 14)));
 
         var panelAksi = new FlowLayoutPanel
         {

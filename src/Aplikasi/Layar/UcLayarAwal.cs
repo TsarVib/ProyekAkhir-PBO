@@ -1,4 +1,4 @@
-using Aplikasi.Dummy;
+using Logika;
 
 namespace Aplikasi.Layar;
 
@@ -7,7 +7,7 @@ public class UcLayarAwal : UserControl
     public event EventHandler? MulaiBelajarDiklik;
     public event EventHandler? RiwayatDiklik;
 
-    public UcLayarAwal(List<HasilSesiPalsu>? riwayat = null)
+    public UcLayarAwal(DataProgres? progres = null)
     {
         BackColor = Color.FromArgb(245, 247, 250);
         Dock = DockStyle.Fill;
@@ -46,10 +46,9 @@ public class UcLayarAwal : UserControl
             Margin = new Padding(0, 0, 0, 24),
         };
 
-        var daftarRiwayat = riwayat ?? [];
-        int totalSkor = daftarRiwayat.Sum(r => r.Skor);
-        int totalBintang = daftarRiwayat.Sum(r => r.Bintang);
-        int levelSelesai = daftarRiwayat.Select(r => r.Level).Distinct().Count();
+        int totalSkor = progres?.TotalSkor ?? 0;
+        int totalBintang = progres?.TotalBintang ?? 0;
+        int levelSelesai = progres?.LevelSelesai.Count ?? 0;
 
         var panelDashboard = new FlowLayoutPanel
         {

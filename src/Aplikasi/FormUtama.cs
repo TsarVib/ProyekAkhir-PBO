@@ -8,7 +8,8 @@ namespace Aplikasi;
 public class FormUtama : Form
 {
     private readonly Panel panelUtama;
-    private readonly IPenyimpanan _penyimpanan = new PenyimpananBerkas("Algequest");
+    private readonly IPenyimpanan _penyimpanan;
+    private readonly ProgresBelajar _progresBelajar;
 
     public FormUtama()
     {
@@ -20,6 +21,10 @@ public class FormUtama : Form
         ShowInTaskbar = true;
         Opacity = 1;
 
+        _penyimpanan = BuatPenyimpanan();
+        _progresBelajar = new ProgresBelajar(_penyimpanan);
+        MuatProgresAwal();
+
         panelUtama = new Panel
         {
             Name = "panelUtama",
@@ -28,6 +33,39 @@ public class FormUtama : Form
 
         Controls.Add(panelUtama);
         TampilkanLayarAwal();
+    }
+
+    private static IPenyimpanan BuatPenyimpanan()
+    {
+        try
+        {
+            return new PenyimpananJson("Algequest");
+        }
+        catch (PenyimpananException ex)
+        {
+            MessageBox.Show(
+                $"{ex.Message}\nAplikasi berjalan dengan penyimpanan sementara.",
+                "Peringatan Penyimpanan",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return new PenyimpananMemori();
+        }
+    }
+
+    private void MuatProgresAwal()
+    {
+        try
+        {
+            _progresBelajar.MuatProgres();
+        }
+        catch (DataProgresTidakValidException ex)
+        {
+            MessageBox.Show(
+                $"{ex.Message}\nProgres dimulai dari awal.",
+                "Data Progres Tidak Valid",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
     }
 
     public void TampilkanLayar(UserControl layar)
@@ -45,8 +83,7 @@ public class FormUtama : Form
 
     private void TampilkanLayarAwal()
     {
-        var riwayat = PenyimpananRiwayat.Muat(_penyimpanan);
-        var layarAwal = new UcLayarAwal(riwayat);
+        var layarAwal = new UcLayarAwal(_progresBelajar.Data);
         layarAwal.MulaiBelajarDiklik += (_, _) => TampilkanPemilihanMode();
         layarAwal.RiwayatDiklik += (_, _) => TampilkanHistory();
         TampilkanLayar(layarAwal);
@@ -54,8 +91,7 @@ public class FormUtama : Form
 
     private void TampilkanHistory()
     {
-        var riwayat = PenyimpananRiwayat.Muat(_penyimpanan);
-        var history = new UcHistory(riwayat);
+        var history = new UcHistory(_progresBelajar.Data.RiwayatSesi);
         history.KembaliDiklik += (_, _) => TampilkanLayarAwal();
         TampilkanLayar(history);
     }
@@ -96,13 +132,19 @@ public class FormUtama : Form
     {
         if (sesi.SesiSelesai || sesi.SoalSaatIni is null)
         {
-            var hasilSesi = new HasilSesiPalsu(
-                DateTime.Now,
+            if (sesi.JumlahSoalDijawab <= 0)
+            {
+                TampilkanLayarAwal();
+                return;
+            }
+
+            var hasilSesi = new HasilSesi(
                 namaMode,
                 sesi.LevelAktif,
                 sesi.SkorSesi,
                 sesi.JumlahBenar,
-                sesi.JumlahSoalDijawab);
+                sesi.JumlahSoalDijawab,
+                DateTime.Now);
             TampilkanLayarHasil(hasilSesi);
             return;
         }
@@ -160,7 +202,7 @@ public class FormUtama : Form
 
         if (!modeEndless && jumlahDijawab >= targetJumlahSoal!.Value)
         {
-            var hasilSesi = new HasilSesiPalsu(DateTime.Now, mode, level, skorSesi, jumlahBenar, targetJumlahSoal.Value);
+            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, targetJumlahSoal.Value, DateTime.Now);
             TampilkanLayarHasil(hasilSesi);
             return;
         }
@@ -177,7 +219,13 @@ public class FormUtama : Form
             TampilkanLayarBelajar(mode, level, daftarSoal, targetJumlahSoal, indeksSoal + 1, jumlahDijawab, skorSesi, jumlahBenar);
         layarBelajar.KeluarDiklik += (_, _) =>
         {
-            var hasilSesi = new HasilSesiPalsu(DateTime.Now, mode, level, skorSesi, jumlahBenar, jumlahDijawab);
+            if (jumlahDijawab <= 0)
+            {
+                TampilkanLayarAwal();
+                return;
+            }
+
+            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, jumlahDijawab, DateTime.Now);
             TampilkanLayarHasil(hasilSesi);
         };
         TampilkanLayar(layarBelajar);
@@ -201,19 +249,39 @@ public class FormUtama : Form
             TampilkanLayarBelajar(mode, level, daftarSoal, targetJumlahSoal, indeksSoal + 1, jumlahDijawab, skorSesi, jumlahBenar);
         umpanBalik.KeluarDiklik += (_, _) =>
         {
-            var hasilSesi = new HasilSesiPalsu(DateTime.Now, mode, level, skorSesi, jumlahBenar, jumlahDijawab);
+            if (jumlahDijawab <= 0)
+            {
+                TampilkanLayarAwal();
+                return;
+            }
+
+            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, jumlahDijawab, DateTime.Now);
             TampilkanLayarHasil(hasilSesi);
         };
         TampilkanLayar(umpanBalik);
     }
 
-    private void TampilkanLayarHasil(HasilSesiPalsu hasilSesi)
+    private void TampilkanLayarHasil(HasilSesi hasilSesi)
     {
-        if (hasilSesi.JumlahSoal > 0)
-            PenyimpananRiwayat.Tambah(_penyimpanan, hasilSesi);
+        try
+        {
+            _progresBelajar.CatatHasilSesi(hasilSesi);
+        }
+        catch (PenyimpananException ex)
+        {
+            MessageBox.Show(ex.Message, "Gagal Menyimpan Progres", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
         var layarHasil = new UcLayarHasil(hasilSesi);
         layarHasil.UlangiDiklik += (_, _) => TampilkanPemilihanMode();
         layarHasil.KembaliKeMenuDiklik += (_, _) => TampilkanLayarAwal();
         TampilkanLayar(layarHasil);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && _penyimpanan is IDisposable disposable)
+            disposable.Dispose();
+        base.Dispose(disposing);
     }
 }
