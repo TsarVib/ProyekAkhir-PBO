@@ -1,3 +1,4 @@
+using System.Drawing.Text;
 using System.Text.RegularExpressions;
 
 namespace Aplikasi.Layar;
@@ -8,8 +9,13 @@ internal sealed class PanelEkspresiMatematika : Control
         @"\(([^()]+)\)\s*/\s*([A-Za-z0-9]+)|([A-Za-z0-9]+)\s*/\s*([A-Za-z0-9]+)",
         RegexOptions.Compiled);
 
+    private static readonly Regex PolaToken = new(@"\S+|\s+", RegexOptions.Compiled);
+
     private readonly List<Segmen> _segmen;
     private readonly Font _fontPecahan;
+    private readonly StringFormat _formatTeks;
+    private TataLetak? _tataLetakTersimpan;
+    private int _lebarTersimpan = -1;
 
     public PanelEkspresiMatematika(string teks, Font font, Color warnaTeks, int lebarMaks = 1140)
     {
@@ -17,6 +23,10 @@ internal sealed class PanelEkspresiMatematika : Control
 
         _segmen = ParseSegmen(teks ?? string.Empty);
         _fontPecahan = new Font(font.FontFamily, Math.Max(9F, font.Size * 0.82F), font.Style);
+        _formatTeks = new StringFormat(StringFormat.GenericTypographic)
+        {
+            FormatFlags = StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoWrap,
+        };
 
         SetStyle(
             ControlStyles.OptimizedDoubleBuffer
@@ -36,15 +46,25 @@ internal sealed class PanelEkspresiMatematika : Control
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             _fontPecahan.Dispose();
+            _formatTeks.Dispose();
+        }
 
         base.Dispose(disposing);
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        _tataLetakTersimpan = null;
+        _lebarTersimpan = -1;
     }
 
     public override Size GetPreferredSize(Size proposedSize)
     {
         int batasLebar = MaximumSize.Width > 0 ? MaximumSize.Width : int.MaxValue;
-        var tataLetak = HitungTataLetak(batasLebar);
+        var tataLetak = AmbilTataLetak(batasLebar);
         return tataLetak.UkuranTotal;
     }
 
@@ -52,51 +72,72 @@ internal sealed class PanelEkspresiMatematika : Control
     {
         base.OnPaint(e);
 
+        e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
         int batasLebar = MaximumSize.Width > 0 ? MaximumSize.Width : Width;
-        var tataLetak = HitungTataLetak(batasLebar);
+        var tataLetak = AmbilTataLetak(batasLebar, e.Graphics);
 
         using var penaGaris = new Pen(ForeColor, 2F);
+        using var kuasTeks = new SolidBrush(ForeColor);
         foreach (var item in tataLetak.Item)
         {
             if (item.Segmen.AdalahPecahan)
             {
                 int xTengah = item.Area.X + item.Area.Width / 2;
-                var ukuranPembilang = TextRenderer.MeasureText(e.Graphics, item.Segmen.Pembilang, _fontPecahan, Size.Empty, TextFormatFlags.NoPadding);
-                var ukuranPenyebut = TextRenderer.MeasureText(e.Graphics, item.Segmen.Penyebut, _fontPecahan, Size.Empty, TextFormatFlags.NoPadding);
 
-                TextRenderer.DrawText(
-                    e.Graphics,
+                e.Graphics.DrawString(
                     item.Segmen.Pembilang,
                     _fontPecahan,
-                    new Point(xTengah - ukuranPembilang.Width / 2, item.Area.Y),
-                    ForeColor,
-                    TextFormatFlags.NoPadding);
+                    kuasTeks,
+                    xTengah - item.UkuranPembilang.Width / 2F,
+                    item.Area.Y,
+                    _formatTeks);
 
-                int yGaris = item.Area.Y + ukuranPembilang.Height + 2;
+                int yGaris = item.Area.Y + item.UkuranPembilang.Height + 2;
                 e.Graphics.DrawLine(penaGaris, item.Area.X + 2, yGaris, item.Area.Right - 2, yGaris);
 
-                TextRenderer.DrawText(
-                    e.Graphics,
+                e.Graphics.DrawString(
                     item.Segmen.Penyebut,
                     _fontPecahan,
-                    new Point(xTengah - ukuranPenyebut.Width / 2, yGaris + 3),
-                    ForeColor,
-                    TextFormatFlags.NoPadding);
+                    kuasTeks,
+                    xTengah - item.UkuranPenyebut.Width / 2F,
+                    yGaris + 3,
+                    _formatTeks);
             }
             else
             {
-                TextRenderer.DrawText(
-                    e.Graphics,
+                e.Graphics.DrawString(
                     item.Segmen.Teks,
                     Font,
-                    item.Area.Location,
-                    ForeColor,
-                    TextFormatFlags.NoPadding);
+                    kuasTeks,
+                    item.Area.X,
+                    item.Area.Y,
+                    _formatTeks);
             }
         }
     }
 
-    private TataLetak HitungTataLetak(int batasLebar)
+    private TataLetak AmbilTataLetak(int batasLebar, Graphics? g = null)
+    {
+        if (_tataLetakTersimpan is { } tersimpan && _lebarTersimpan == batasLebar)
+            return tersimpan;
+
+        var hasil = HitungTataLetak(batasLebar, g);
+        _tataLetakTersimpan = hasil;
+        _lebarTersimpan = batasLebar;
+        return hasil;
+    }
+
+    private Size UkurTeks(Graphics g, string teks, Font font)
+    {
+        if (string.IsNullOrEmpty(teks))
+            return Size.Empty;
+
+        var ukuran = g.MeasureString(teks, font, PointF.Empty, _formatTeks);
+        return new Size((int)Math.Ceiling(ukuran.Width), (int)Math.Ceiling(ukuran.Height));
+    }
+
+    private TataLetak HitungTataLetak(int batasLebar, Graphics? graphicsTersedia = null)
     {
         var hasil = new List<ItemTataLetak>();
         int x = 0;
@@ -105,23 +146,27 @@ internal sealed class PanelEkspresiMatematika : Control
         int lebarMaksBaris = 0;
         var indeksBarisSaatIni = new List<int>();
 
-        using var g = CreateGraphics();
-        int tinggiTeksDasar = TextRenderer.MeasureText(g, "Mg", Font, Size.Empty, TextFormatFlags.NoPadding).Height;
+        using var graphicsBaru = graphicsTersedia is null ? CreateGraphics() : null;
+        var g = graphicsTersedia ?? graphicsBaru!;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+        int tinggiTeksDasar = UkurTeks(g, "Mg", Font).Height + 2;
 
         foreach (var seg in _segmen)
         {
             Size ukuran;
+            Size uPembilang = Size.Empty;
+            Size uPenyebut = Size.Empty;
             if (seg.AdalahPecahan)
             {
-                var uPembilang = TextRenderer.MeasureText(g, seg.Pembilang, _fontPecahan, Size.Empty, TextFormatFlags.NoPadding);
-                var uPenyebut = TextRenderer.MeasureText(g, seg.Penyebut, _fontPecahan, Size.Empty, TextFormatFlags.NoPadding);
+                uPembilang = UkurTeks(g, seg.Pembilang, _fontPecahan);
+                uPenyebut = UkurTeks(g, seg.Penyebut, _fontPecahan);
                 int lebar = Math.Max(uPembilang.Width, uPenyebut.Width) + 10;
                 int tinggi = uPembilang.Height + 5 + uPenyebut.Height;
                 ukuran = new Size(lebar, tinggi);
             }
             else
             {
-                ukuran = TextRenderer.MeasureText(g, seg.Teks, Font, Size.Empty, TextFormatFlags.NoPadding);
+                ukuran = UkurTeks(g, seg.Teks, Font);
                 ukuran.Height = tinggiTeksDasar;
             }
 
@@ -135,7 +180,7 @@ internal sealed class PanelEkspresiMatematika : Control
                 indeksBarisSaatIni.Clear();
             }
 
-            hasil.Add(new ItemTataLetak(seg, new Rectangle(x, y, ukuran.Width, ukuran.Height)));
+            hasil.Add(new ItemTataLetak(seg, new Rectangle(x, y, ukuran.Width, ukuran.Height), uPembilang, uPenyebut));
             indeksBarisSaatIni.Add(hasil.Count - 1);
             x += ukuran.Width;
             tinggiBaris = Math.Max(tinggiBaris, ukuran.Height);
@@ -182,7 +227,7 @@ internal sealed class PanelEkspresiMatematika : Control
 
     private static void TambahSegmenTeks(List<Segmen> daftar, string teks)
     {
-        foreach (Match token in Regex.Matches(teks, @"\S+|\s+"))
+        foreach (Match token in PolaToken.Matches(teks))
             daftar.Add(Segmen.DariTeks(token.Value));
     }
 
@@ -192,6 +237,6 @@ internal sealed class PanelEkspresiMatematika : Control
         public static Segmen DariPecahan(string pembilang, string penyebut) => new(true, string.Empty, pembilang, penyebut);
     }
 
-    private readonly record struct ItemTataLetak(Segmen Segmen, Rectangle Area);
+    private readonly record struct ItemTataLetak(Segmen Segmen, Rectangle Area, Size UkuranPembilang, Size UkuranPenyebut);
     private readonly record struct TataLetak(List<ItemTataLetak> Item, Size UkuranTotal);
 }

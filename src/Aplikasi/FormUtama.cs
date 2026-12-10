@@ -1,4 +1,3 @@
-using Aplikasi.Dummy;
 using Aplikasi.Layar;
 using Aplikasi.Services;
 using Logika;
@@ -105,30 +104,30 @@ public class FormUtama : Form
             if (string.IsNullOrWhiteSpace(pemilihanMode.ModeTerpilih) || !pemilihanMode.LevelTerpilih.HasValue)
                 return;
 
-            if (pemilihanMode.ModeTerpilih == "Detektif Persamaan")
+            ModePembelajaran mode;
+            EquationSolver? solver = null;
+
+            if (pemilihanMode.ModeTerpilih == "Equation Solver")
             {
-                var mode = new DetektifPersamaan(new SumberAcakSistem());
-                var sesi = new PengelolaSesi(mode, pemilihanMode.LevelTerpilih.Value, pemilihanMode.JumlahSoalTerpilih);
-                sesi.MulaiSesi();
-                TampilkanLayarBelajarSesi(sesi, mode.NamaMode);
-                return;
+                solver = new EquationSolver(new SumberAcakSistem());
+                mode = solver;
+            }
+            else
+            {
+                mode = new DetektifPersamaan(new SumberAcakSistem());
             }
 
-            var daftarSoal = DataSoalPalsu.Ambil(pemilihanMode.LevelTerpilih.Value);
-            TampilkanLayarBelajar(
-                pemilihanMode.ModeTerpilih,
-                pemilihanMode.LevelTerpilih.Value,
-                daftarSoal,
-                pemilihanMode.JumlahSoalTerpilih,
-                0,
-                0,
-                0,
-                0);
+            var sesi = new PengelolaSesi(mode, pemilihanMode.LevelTerpilih.Value, pemilihanMode.JumlahSoalTerpilih);
+            sesi.MulaiSesi();
+            TampilkanLayarBelajarSesi(sesi, mode.NamaMode, solver);
         };
         TampilkanLayar(pemilihanMode);
     }
 
-    private void TampilkanLayarBelajarSesi(PengelolaSesi sesi, string namaMode)
+    private void TampilkanLayarBelajarSesi(
+        PengelolaSesi sesi,
+        string namaMode,
+        EquationSolver? equationSolver = null)
     {
         if (sesi.SesiSelesai || sesi.SoalSaatIni is null)
         {
@@ -157,17 +156,18 @@ public class FormUtama : Form
             sesi.JumlahSoalDijawab,
             sesi.TotalSoalSesi,
             sesi.ModeEndless,
-            sesi.KirimJawaban);
+            sesi.KirimJawaban,
+            equationSolver);
 
         layarBelajar.JawabanDiperiksa += (_, e) =>
         {
             var umpanBalik = new UcUmpanBalik(e.Hasil, e.Soal, sesi.ModeEndless);
-            umpanBalik.LanjutDiklik += (_, _) => TampilkanLayarBelajarSesi(sesi, namaMode);
+            umpanBalik.LanjutDiklik += (_, _) => TampilkanLayarBelajarSesi(sesi, namaMode, equationSolver);
             umpanBalik.KeluarDiklik += (_, _) =>
             {
                 if (!sesi.SesiSelesai)
                     sesi.SelesaikanSesi();
-                TampilkanLayarBelajarSesi(sesi, namaMode);
+                TampilkanLayarBelajarSesi(sesi, namaMode, equationSolver);
             };
             TampilkanLayar(umpanBalik);
         };
@@ -175,90 +175,17 @@ public class FormUtama : Form
         layarBelajar.SoalDilewati += (_, _) =>
         {
             sesi.LewatiSoal();
-            TampilkanLayarBelajarSesi(sesi, namaMode);
+            TampilkanLayarBelajarSesi(sesi, namaMode, equationSolver);
         };
 
         layarBelajar.KeluarDiklik += (_, _) =>
         {
             if (!sesi.SesiSelesai)
                 sesi.SelesaikanSesi();
-            TampilkanLayarBelajarSesi(sesi, namaMode);
+            TampilkanLayarBelajarSesi(sesi, namaMode, equationSolver);
         };
 
         TampilkanLayar(layarBelajar);
-    }
-
-    private void TampilkanLayarBelajar(
-        string mode,
-        TingkatKesulitan level,
-        List<Soal> daftarSoal,
-        int? targetJumlahSoal,
-        int indeksSoal,
-        int jumlahDijawab,
-        int skorSesi,
-        int jumlahBenar)
-    {
-        bool modeEndless = !targetJumlahSoal.HasValue;
-
-        if (!modeEndless && jumlahDijawab >= targetJumlahSoal!.Value)
-        {
-            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, targetJumlahSoal.Value, DateTime.Now);
-            TampilkanLayarHasil(hasilSesi);
-            return;
-        }
-
-        var layarBelajar = new UcLayarBelajar(mode, level, daftarSoal, indeksSoal, targetJumlahSoal, modeEndless);
-        layarBelajar.JawabanDiperiksa += (_, e) =>
-        {
-            int dijawabBaru = jumlahDijawab + 1;
-            int skorBaru = skorSesi + e.Hasil.PoinDiperoleh;
-            int benarBaru = jumlahBenar + (e.Hasil.Benar ? 1 : 0);
-            TampilkanUmpanBalik(mode, level, daftarSoal, targetJumlahSoal, indeksSoal, dijawabBaru, skorBaru, benarBaru, e.Hasil, e.Soal);
-        };
-        layarBelajar.SoalDilewati += (_, _) =>
-            TampilkanLayarBelajar(mode, level, daftarSoal, targetJumlahSoal, indeksSoal + 1, jumlahDijawab, skorSesi, jumlahBenar);
-        layarBelajar.KeluarDiklik += (_, _) =>
-        {
-            if (jumlahDijawab <= 0)
-            {
-                TampilkanLayarAwal();
-                return;
-            }
-
-            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, jumlahDijawab, DateTime.Now);
-            TampilkanLayarHasil(hasilSesi);
-        };
-        TampilkanLayar(layarBelajar);
-    }
-
-    private void TampilkanUmpanBalik(
-        string mode,
-        TingkatKesulitan level,
-        List<Soal> daftarSoal,
-        int? targetJumlahSoal,
-        int indeksSoal,
-        int jumlahDijawab,
-        int skorSesi,
-        int jumlahBenar,
-        HasilEvaluasi hasil,
-        Soal soal)
-    {
-        bool modeEndless = !targetJumlahSoal.HasValue;
-        var umpanBalik = new UcUmpanBalik(hasil, soal, modeEndless);
-        umpanBalik.LanjutDiklik += (_, _) =>
-            TampilkanLayarBelajar(mode, level, daftarSoal, targetJumlahSoal, indeksSoal + 1, jumlahDijawab, skorSesi, jumlahBenar);
-        umpanBalik.KeluarDiklik += (_, _) =>
-        {
-            if (jumlahDijawab <= 0)
-            {
-                TampilkanLayarAwal();
-                return;
-            }
-
-            var hasilSesi = new HasilSesi(mode, level, skorSesi, jumlahBenar, jumlahDijawab, DateTime.Now);
-            TampilkanLayarHasil(hasilSesi);
-        };
-        TampilkanLayar(umpanBalik);
     }
 
     private void TampilkanLayarHasil(HasilSesi hasilSesi)
