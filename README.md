@@ -267,7 +267,8 @@ classDiagram
 ## Cara menjalankan (untuk pengembang)
 
 ```bash
-dotnet run --project src/Aplikasi     # menjalankan aplikasi
+dotnet run --project src/Aplikasi       # menjalankan aplikasi (otomatis via Wine di Linux/macOS)
+dotnet run --project tests/Logika.Tests # menjalankan pengujian logika
 ```
 
 ## Membuat paket rilis

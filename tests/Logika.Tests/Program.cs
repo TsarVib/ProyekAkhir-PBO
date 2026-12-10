@@ -114,7 +114,7 @@ Uji("PengelolaSesi_ModeEndless", () =>
     Pastikan(sesi.SesiSelesai && sesi.SoalSaatIni is null, "SelesaikanSesi harus mengakhiri sesi.");
 });
 
-// ===== Pengujian #5: DetektifPersamaan (milik TsarVib) =====
+// Pengujian DetektifPersamaan
 
 Uji("DetektifPersamaan_BuatSoalAcakSemuaLevel_TepatSatuLangkahSalah", () =>
 {
@@ -196,7 +196,7 @@ Uji("Integrasi_PengelolaSesi_DenganDetektifPersamaan_DanLewatiSoal", () =>
         "Ringkasan akhir PengelolaSesi dengan DetektifPersamaan tidak sesuai.");
 });
 
-// ===== Pengujian #9: HasilSesi, DataProgres, ProgresBelajar =====
+// Pengujian HasilSesi, DataProgres, dan ProgresBelajar
 
 Uji("HasilSesi_HitungKetelitianPersen", () =>
 {
@@ -337,6 +337,325 @@ Uji("ProgresBelajar_SimpanLaluMuatUlangSama", () =>
     Pastikan(baru.Data.TotalBintang == 3, "Total bintang harus pulih 3.");
     Pastikan(baru.Data.LevelSelesai.Count == 1 && baru.Data.LevelSelesai[0] == TingkatKesulitan.Mudah, "Level selesai harus pulih.");
     Pastikan(baru.Data.RiwayatSesi[0].TanggalSelesai == new DateTime(2026, 12, 7), "Tanggal harus pulih sama.");
+});
+
+// Pengujian EquationSolver
+
+Uji("EquationSolver_BuatSoalAcakSemuaLevel_ValidDanVariasiPosisiX", () =>
+{
+    var mode = new EquationSolver(new SumberAcakDeterministik(2026));
+
+    foreach (var level in new[] { TingkatKesulitan.Mudah, TingkatKesulitan.Sedang, TingkatKesulitan.Sulit })
+    {
+        bool adaXDiKiri = false;
+        bool adaXDiKanan = false;
+
+        for (int i = 0; i < 30; i++)
+        {
+            var soal = mode.BuatSoalAcak(level);
+            Pastikan(soal.Level == level, $"Level soal harus {level}.");
+            Pastikan(soal.Langkah.Count >= 3, $"Jumlah langkah {level} minimal 3.");
+            Pastikan(soal.Langkah.All(l => !l.AdalahSalah), "Langkah EquationSolver tidak boleh bertanda salah.");
+
+            for (int idx = 0; idx < soal.Langkah.Count; idx++)
+                Pastikan(soal.Langkah[idx].NomorLangkah == idx + 1, "Nomor langkah harus urut 1..N.");
+
+            string[] ruas = soal.Langkah[0].Ekspresi.Split('=');
+            Pastikan(ruas.Length == 2, "Persamaan awal harus memuat tepat satu '='.");
+            if (ruas[0].Contains('x', StringComparison.OrdinalIgnoreCase)) adaXDiKiri = true;
+            if (ruas[1].Contains('x', StringComparison.OrdinalIgnoreCase)) adaXDiKanan = true;
+
+            Pastikan(
+                mode.ValidasiLangkahPindahRuas(soal.Langkah[0].Ekspresi, $"x = {soal.NilaiVariabelBenar}"),
+                $"Solusi x = {soal.NilaiVariabelBenar} harus valid untuk '{soal.Langkah[0].Ekspresi}'.");
+
+            if (level == TingkatKesulitan.Sulit && soal.Langkah[0].Ekspresi.Contains(") / "))
+            {
+                string penyebut = soal.Langkah[0].Ekspresi.Split(") / ")[1].Split(' ')[0];
+                Pastikan(
+                    mode.ValidasiLangkahPindahRuas(soal.Langkah[0].Ekspresi, $"* {penyebut}"),
+                    $"Mengalikan dengan penyebut {penyebut} pada '{soal.Langkah[0].Ekspresi}' harus valid.");
+            }
+        }
+
+        Pastikan(adaXDiKiri && adaXDiKanan, $"Level {level} harus memvariasikan posisi x di ruas kiri dan kanan.");
+    }
+});
+
+Uji("EquationSolver_ValidasiDanTerapkanLangkahPindahRuas", () =>
+{
+    var mode = new EquationSolver(new SumberAcakDeterministik(15));
+
+    Pastikan(mode.ValidasiLangkahPindahRuas("2x + 3 = 11", "- 3"), "Kurangi 3 pada 2x + 3 = 11 harus valid.");
+    Pastikan(!mode.ValidasiLangkahPindahRuas("2x + 3 = 11", "+ 3"), "Tambah 3 pada 2x + 3 = 11 tidak menyederhanakan.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("2x = 8", "/ 2"), "Bagi 2 pada 2x = 8 harus valid.");
+    Pastikan(!mode.ValidasiLangkahPindahRuas("2x = 8", "/ 4"), "Bagi 4 menghasilkan pecahan sehingga tidak valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("11 = 2x + 3", "kurangi 3"), "Operasi kata pada x di kanan harus valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("3x - 4 = 2x + 5", "- 2x"), "Kurangi 2x pada variabel dua ruas harus valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("x/3 = 3", "* 3"), "Kali 3 untuk menghilangkan penyebut harus valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("2x + 3 = 11", "2x = 11 - 3"), "Kandidat persamaan setara harus valid.");
+    Pastikan(!mode.ValidasiLangkahPindahRuas("2x + 3 = 11", "2x = 11 + 3"), "Kandidat lupa ubah tanda harus ditolak.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("2x = 11 - 3", "2x = 8"), "Penyederhanaan aritmetika harus valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("2x = 11 - 3", "8 = 2x"), "Penyederhanaan disertai tukar ruas harus valid.");
+    Pastikan(mode.ValidasiLangkahPindahRuas("4 = x", "x = 4"), "Tukar ruas akhir 4 = x menjadi x = 4 harus valid.");
+    Pastikan(!mode.ValidasiLangkahPindahRuas("2x = 8", "4 + 4 = 2x"), "Tukar ruas yang belum sederhana harus ditolak.");
+    Pastikan(!mode.ValidasiLangkahPindahRuas("x = 4", "- 4"), "Persamaan yang sudah selesai tidak perlu dikurangi 4.");
+
+    Pastikan(mode.TerapkanLangkahPindahRuas("2x + 3 = 11", "- 3") == "2x = 8", "Hasil - 3 harus 2x = 8.");
+    Pastikan(mode.TerapkanLangkahPindahRuas("2x = 8", "bagi 2") == "x = 4", "Hasil bagi 2 harus x = 4.");
+
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(
+        () => mode.ValidasiLangkahPindahRuas("", "- 3"),
+        "Ekspresi kosong harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(
+        () => mode.ValidasiLangkahPindahRuas("3x - 4 = 2x + 5", "- 2x + 4"),
+        "Operasi multi-suku harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(
+        () => mode.ValidasiLangkahPindahRuas("2x = 8", "/ 0"),
+        "Pembagian nol harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(
+        () => mode.ValidasiLangkahPindahRuas("2x = 8", "bagi 0"),
+        "Kata bagi 0 harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(
+        () => mode.TerapkanLangkahPindahRuas("2x + 3 = 11", "+ 3"),
+        "TerapkanLangkahPindahRuas dengan langkah tidak membantu harus melempar exception.");
+});
+
+Uji("EquationSolver_EvaluasiJawaban_BenarSalahDanValidasi", () =>
+{
+    var mode = new EquationSolver(new SumberAcakDeterministik(77));
+    var soal = mode.BuatSoalAcak(TingkatKesulitan.Sedang);
+
+    var hasilBenar = mode.EvaluasiJawaban(soal, soal.NilaiVariabelBenar.ToString());
+    Pastikan(hasilBenar.Benar && hasilBenar.PoinDiperoleh == 20, "Jawaban benar Sedang harus dapat 20 poin.");
+    Pastikan(hasilBenar.UmpanBalik.Contains(soal.Penjelasan), "Umpan balik harus memuat penjelasan matematis.");
+
+    var hasilFormatPersamaan = mode.EvaluasiJawaban(soal, $"x = {soal.NilaiVariabelBenar}");
+    Pastikan(hasilFormatPersamaan.Benar && hasilFormatPersamaan.PoinDiperoleh == 20, "Format x = nilai harus diterima.");
+
+    var hasilFormatTerbalik = mode.EvaluasiJawaban(soal, $"{soal.NilaiVariabelBenar} = x");
+    Pastikan(hasilFormatTerbalik.Benar && hasilFormatTerbalik.PoinDiperoleh == 20, "Format nilai = x harus diterima.");
+
+    int jawabanSalahAngka = soal.NilaiVariabelBenar + 2;
+    var hasilSalah = mode.EvaluasiJawaban(soal, jawabanSalahAngka.ToString());
+    Pastikan(!hasilSalah.Benar && hasilSalah.PoinDiperoleh == 0, "Jawaban salah harus dapat 0 poin.");
+    Pastikan(hasilSalah.UmpanBalik.Contains(soal.NilaiVariabelBenar.ToString()), "Umpan balik salah harus menyebut nilai benar.");
+    Pastikan(hasilSalah.UmpanBalik.Contains(soal.Penjelasan), "Umpan balik salah harus memuat penjelasan.");
+
+    // Uji penalti -5 per kesalahan langkah pada EquationSolver (minimal 0)
+    var soalMudah = mode.BuatSoalAcak(TingkatKesulitan.Mudah);
+    var blokSalah = new BlokPersamaan(JenisBlokPersamaan.SukuKonstanta, "+ 1", "+ 1", 1);
+    mode.ProsesPindahSuku("x + 1 = 3", blokSalah, dariRuasKiri: true, pilihTambah: true);
+    Pastikan(mode.JumlahKesalahanLangkah == 1, "Kesalahan tanda harus menambah JumlahKesalahanLangkah.");
+    var hasilPenalti = mode.EvaluasiJawaban(soalMudah, soalMudah.NilaiVariabelBenar.ToString());
+    Pastikan(hasilPenalti.Benar && hasilPenalti.PoinDiperoleh == 5, "Level Mudah (10) dengan 1 kesalahan (-5) harus memperoleh 5 poin.");
+    Pastikan(mode.JumlahKesalahanLangkah == 0, "Setelah EvaluasiJawaban, penghitung kesalahan harus di-reset.");
+
+    var soalMudah2 = mode.BuatSoalAcak(TingkatKesulitan.Mudah);
+    for (int k = 0; k < 3; k++)
+        mode.ProsesPindahSuku("x + 1 = 3", blokSalah, dariRuasKiri: true, pilihTambah: true);
+    var hasilBatasNol = mode.EvaluasiJawaban(soalMudah2, soalMudah2.NilaiVariabelBenar.ToString());
+    Pastikan(hasilBatasNol.Benar && hasilBatasNol.PoinDiperoleh == 0, "Penalti melebihi poin dasar harus berhenti di 0.");
+
+    Pastikan(mode.ToString().Contains("EquationSolver"), "ToString harus memuat nama kelas.");
+    PastikanMelempar<ArgumentNullException>(() => mode.EvaluasiJawaban(null!, "1"), "Soal null harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(() => mode.EvaluasiJawaban(soal, " "), "Jawaban kosong harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(() => mode.EvaluasiJawaban(soal, "abc"), "Jawaban non-angka harus ditolak.");
+    PastikanMelempar<JawabanEquationSolverTidakValidException>(() => mode.EvaluasiJawaban(soal, "x = 999999999999"), "Nilai x di luar rentang int harus ditolak.");
+    PastikanMelempar<ArgumentOutOfRangeException>(() => mode.BuatSoalAcak((TingkatKesulitan)99), "Level invalid harus ditolak.");
+});
+
+Uji("Integrasi_PengelolaSesi_DenganEquationSolver", () =>
+{
+    var mode = new EquationSolver(new SumberAcakDeterministik(99));
+    var sesi = new PengelolaSesi(mode, TingkatKesulitan.Sulit, jumlahSoal: 2);
+    sesi.MulaiSesi();
+
+    var soalAwal = sesi.SoalSaatIni!;
+    sesi.LewatiSoal();
+    Pastikan(sesi.JumlahSoalDijawab == 0 && !sesi.SesiSelesai, "LewatiSoal tidak boleh menambah jumlah dijawab.");
+    Pastikan(sesi.SoalSaatIni is not null && sesi.SoalSaatIni.Id != soalAwal.Id, "LewatiSoal harus mengganti soal.");
+
+    var hasil1 = sesi.KirimJawaban(sesi.SoalSaatIni!.NilaiVariabelBenar.ToString());
+    Pastikan(hasil1.Benar && hasil1.PoinDiperoleh == 30, "Jawaban benar Sulit harus 30 poin.");
+
+    var hasil2 = sesi.KirimJawaban((sesi.SoalSaatIni!.NilaiVariabelBenar + 5).ToString());
+    Pastikan(!hasil2.Benar && hasil2.PoinDiperoleh == 0, "Jawaban salah harus 0 poin.");
+
+    Pastikan(sesi.SesiSelesai && sesi.JumlahSoalDijawab == 2 && sesi.JumlahBenar == 1 && sesi.SkorSesi == 30,
+        "Ringkasan akhir PengelolaSesi dengan EquationSolver harus sesuai.");
+});
+
+Uji("EquationSolver_DragAndDrop_PindahSukuFaktorDanBukaKurung", () =>
+{
+    var solver = new EquationSolver(new SumberAcakDeterministik(42));
+
+    var keadaan = solver.UraiKeadaanPersamaan("2x + 3 = 11");
+    Pastikan(keadaan.RuasKiri.Count == 2 && keadaan.RuasKanan.Count == 1 && !keadaan.SudahSelesai, "Harus terurai 2 blok kiri dan 1 blok kanan.");
+
+    var blokKonstanta = keadaan.RuasKiri[1];
+    var salahTanda = solver.ProsesPindahSuku("2x + 3 = 11", blokKonstanta, dariRuasKiri: true, pilihTambah: true);
+    Pastikan(!salahTanda.Berhasil && salahTanda.UmpanBalik.Contains("negatif (-)"), "Memilih tanda tetap + harus memberi umpan balik edukatif.");
+
+    var salahOperasiSuku = solver.ProsesPindahKomponen("2x + 3 = 11", blokKonstanta, dariRuasKiri: true, adalahFaktor: false, operasi: '*');
+    Pastikan(!salahOperasiSuku.Berhasil && salahOperasiSuku.UmpanBalik.Contains("pengurangan (-)"), "Memilih kali pada suku penjumlahan harus ditolak.");
+
+    var pindahKonstanta = solver.ProsesPindahKomponen("2x + 3 = 11", blokKonstanta, dariRuasKiri: true, adalahFaktor: false, operasi: '-');
+    Pastikan(pindahKonstanta.Berhasil && pindahKonstanta.PersamaanBaru == "2x = 11 - 3" && pindahKonstanta.TugasBerikutnya is not null,
+        "2x + 3 = 11 pindah +3 tidak boleh auto-hitung; harus menghasilkan 2x = 11 - 3 dengan tugas hitungan.");
+    var hitungKonstanta = solver.SelesaikanTugasPenyederhanaan(pindahKonstanta.TugasBerikutnya!, "8");
+    Pastikan(hitungKonstanta.Berhasil && hitungKonstanta.PersamaanBaru == "2x = 8", "Hitung 11 - 3 = 8 harus menghasilkan 2x = 8.");
+
+    var keadaanFaktor = solver.UraiKeadaanPersamaan("2x = 8");
+    var blokKoef = keadaanFaktor.RuasKiri[0];
+    Pastikan(blokKoef.PunyaFaktorDiseret && !blokKoef.FaktorAdalahPembagi && blokKoef.NilaiFaktorDiseret == 2, "2x tunggal harus punya faktor 2.");
+
+    var salahFaktor = solver.ProsesPindahFaktor("2x = 8", blokKoef, pilihKali: true);
+    Pastikan(!salahFaktor.Berhasil && salahFaktor.UmpanBalik.Contains("pembagian"), "Memilih kali pada koefisien harus ditolak dengan penjelasan.");
+
+    var salahOperasiFaktor = solver.ProsesPindahKomponen("2x = 8", blokKoef, dariRuasKiri: true, adalahFaktor: true, operasi: '+');
+    Pastikan(!salahOperasiFaktor.Berhasil && salahOperasiFaktor.UmpanBalik.Contains("pembagian"), "Memilih tambah pada faktor koefisien harus ditolak.");
+
+    var bagiKoef = solver.ProsesPindahKomponen("2x = 8", blokKoef, dariRuasKiri: true, adalahFaktor: true, operasi: '/');
+    Pastikan(bagiKoef.Berhasil && bagiKoef.PersamaanBaru == "x = 8 / 2" && bagiKoef.TugasBerikutnya is not null,
+        "2x = 8 dibagi 2 harus menghasilkan x = 8 / 2 dengan tugas hitungan.");
+    var hitungBagi = solver.SelesaikanTugasPenyederhanaan(bagiKoef.TugasBerikutnya!, "4");
+    Pastikan(hitungBagi.Berhasil && hitungBagi.PersamaanBaru == "x = 4", "Hitung 8 / 2 = 4 harus menghasilkan x = 4.");
+
+    var akhir = solver.UraiKeadaanPersamaan("x = 4");
+    Pastikan(akhir.SudahSelesai && akhir.NilaiSolusi == 4, "x = 4 harus terdeteksi selesai dengan solusi 4.");
+
+    var keadaanKurung = solver.UraiKeadaanPersamaan("3(x + 2) - x = 14");
+    var blokKurung = keadaanKurung.RuasKiri[0];
+    Pastikan(blokKurung.BisaBukaKurung && blokKurung.NilaiFaktorDiseret == 3 && blokKurung.SukuDalamKurung.Count == 2,
+        "3(x + 2) harus terurai dengan pengali 3 dan 2 suku dalam kurung.");
+    var mulaiDistribusi = solver.MulaiDistribusiKurung("3(x + 2) - x = 14", blokKurung, dariRuasKiri: true);
+    Pastikan(mulaiDistribusi.Berhasil && mulaiDistribusi.TugasBerikutnya is not null, "MulaiDistribusiKurung harus memunculkan tugas 2 perkalian.");
+    var salahDist = solver.SelesaikanTugasPenyederhanaan(mulaiDistribusi.TugasBerikutnya!, "3x", "2");
+    Pastikan(!salahDist.Berhasil && solver.JumlahKesalahanLangkah > 0, "Lupa mengalikan konstanta dalam kurung harus ditolak dan kena penalti.");
+    var selesaiDist = solver.SelesaikanTugasPenyederhanaan(mulaiDistribusi.TugasBerikutnya!, "3x", "6");
+    Pastikan(selesaiDist.Berhasil && selesaiDist.PersamaanBaru == "3x + 6 - x = 14" && selesaiDist.TugasBerikutnya is not null,
+        "Hasil distribusi harus menjadi 3x + 6 - x = 14 lalu meminta gabung suku sejenis.");
+    var gabungVar = solver.SelesaikanTugasPenyederhanaan(selesaiDist.TugasBerikutnya!, "2x");
+    Pastikan(gabungVar.Berhasil && gabungVar.PersamaanBaru == "2x + 6 = 14", "Gabung 3x - x harus menghasilkan 2x + 6 = 14.");
+
+    var keadaanPecahan = solver.UraiKeadaanPersamaan("(5x + 1) / 3 = x + 3");
+    var blokPecahan = keadaanPecahan.RuasKiri[0];
+    Pastikan(blokPecahan.PunyaFaktorDiseret && blokPecahan.FaktorAdalahPembagi && blokPecahan.NilaiFaktorDiseret == 3, "Pecahan majemuk harus punya penyebut 3.");
+    Pastikan(blokPecahan.SukuPembilang.Count == 2 && blokPecahan.SukuPembilang[0].TeksTampil == "5x" && blokPecahan.SukuPembilang[1].TeksTampil == "+ 1",
+        "Pembilang (5x + 1)/3 harus terurai menjadi objek terpisah '5x' dan '+ 1'.");
+
+    var keadaanXPlus4 = solver.UraiKeadaanPersamaan("(x + 4) / 5 = 3");
+    var blokXPlus4 = keadaanXPlus4.RuasKiri[0];
+    Pastikan(blokXPlus4.Penyebut == 5 && blokXPlus4.SukuPembilang.Count == 2 && blokXPlus4.SukuPembilang[0].TeksTampil == "x" && blokXPlus4.SukuPembilang[1].TeksTampil == "+ 4",
+        "(x + 4)/5 harus memisahkan x, + 4, dan penyebut 5.");
+
+    var keadaanPecahanSederhana = solver.UraiKeadaanPersamaan("x/4 + 2 = 5");
+    Pastikan(keadaanPecahanSederhana.RuasKiri[0].Penyebut == 4 && keadaanPecahanSederhana.RuasKiri[0].SukuPembilang.Count == 1 && keadaanPecahanSederhana.RuasKiri[0].SukuPembilang[0].TeksTampil == "x",
+        "x/4 harus memisahkan pembilang x dan penyebut 4.");
+
+    var kaliPenyebut = solver.ProsesPindahFaktor("(5x + 1) / 3 = x + 3", blokPecahan, pilihKali: true);
+    Pastikan(kaliPenyebut.Berhasil && kaliPenyebut.PersamaanBaru == "5x + 1 = 3(x + 3)",
+        "Kali 3 harus membentuk grouping 5x + 1 = 3(x + 3).");
+
+    var keadaanNegatif = solver.UraiKeadaanPersamaan("-x = -4");
+    var blokNegatif = keadaanNegatif.RuasKiri[0];
+    var kaliMinSatu = solver.ProsesPindahFaktor("-x = -4", blokNegatif, pilihKali: true);
+    var hasilMinSatu = solver.SelesaikanTugasPenyederhanaan(kaliMinSatu.TugasBerikutnya!, "4");
+    Pastikan(hasilMinSatu.Berhasil && hasilMinSatu.PersamaanBaru == "x = 4", "Koefisien -1 harus dapat diselesaikan menjadi x = 4.");
+});
+
+Uji("EquationSolver_DragAndDrop_SemuaSoalTerselesaikanBertahap", () =>
+{
+    var solver = new EquationSolver(new SumberAcakDeterministik(2026));
+
+    static string SelesaikanJikaAdaTugas(EquationSolver s, HasilAksiPindahRuas aksi)
+    {
+        var saatIni = aksi;
+        while (saatIni.TugasBerikutnya is not null)
+        {
+            var t = saatIni.TugasBerikutnya;
+            if (t.Jenis == JenisTugasPenyederhanaan.HitungKonstanta)
+                saatIni = s.SelesaikanTugasPenyederhanaan(t, t.TargetNilaiPertama.ToString());
+            else if (t.Jenis == JenisTugasPenyederhanaan.SederhanakanVariabel)
+                saatIni = s.SelesaikanTugasPenyederhanaan(t, t.TargetNilaiPertama == 1 ? "x" : $"{t.TargetNilaiPertama}x");
+            else
+                saatIni = s.SelesaikanTugasPenyederhanaan(t, t.TargetNilaiPertama == 1 ? "x" : $"{t.TargetNilaiPertama}x", t.TargetNilaiKedua.ToString());
+        }
+        return saatIni.PersamaanBaru;
+    }
+
+    foreach (var level in new[] { TingkatKesulitan.Mudah, TingkatKesulitan.Sedang, TingkatKesulitan.Sulit })
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            var soal = solver.BuatSoalAcak(level);
+            string saatIni = soal.Langkah[0].Ekspresi;
+            KeadaanPersamaan k = solver.UraiKeadaanPersamaan(saatIni);
+
+            for (int langkah = 0; langkah < 12 && !k.SudahSelesai; langkah++)
+            {
+                HasilAksiPindahRuas aksi;
+                if (k.RuasKiri.Any(b => b.BisaBukaKurung))
+                {
+                    aksi = solver.MulaiDistribusiKurung(saatIni, k.RuasKiri.First(b => b.BisaBukaKurung), dariRuasKiri: true);
+                }
+                else if (k.RuasKanan.Any(b => b.BisaBukaKurung))
+                {
+                    aksi = solver.MulaiDistribusiKurung(saatIni, k.RuasKanan.First(b => b.BisaBukaKurung), dariRuasKiri: false);
+                }
+                else if (k.RuasKiri.Count == 1 && k.RuasKiri[0].Jenis == JenisBlokPersamaan.PecahanMajemuk)
+                {
+                    aksi = solver.ProsesPindahFaktor(saatIni, k.RuasKiri[0], pilihKali: true);
+                }
+                else if (k.RuasKanan.Count == 1 && k.RuasKanan[0].Jenis == JenisBlokPersamaan.PecahanMajemuk)
+                {
+                    aksi = solver.ProsesPindahFaktor(saatIni, k.RuasKanan[0], pilihKali: true);
+                }
+                else if (k.RuasKiri.Any(b => b.Jenis == JenisBlokPersamaan.SukuVariabel)
+                      && k.RuasKanan.Any(b => b.Jenis == JenisBlokPersamaan.SukuVariabel))
+                {
+                    var varKanan = k.RuasKanan.First(b => b.Jenis == JenisBlokPersamaan.SukuVariabel);
+                    bool tambah = varKanan.KoefisienAtauNilai < 0;
+                    aksi = solver.ProsesPindahSuku(saatIni, varKanan, dariRuasKiri: false, pilihTambah: tambah);
+                }
+                else if (k.RuasKiri.Any(b => b.Jenis == JenisBlokPersamaan.SukuVariabel)
+                      && k.RuasKiri.Any(b => b.Jenis == JenisBlokPersamaan.SukuKonstanta))
+                {
+                    var konKiri = k.RuasKiri.First(b => b.Jenis == JenisBlokPersamaan.SukuKonstanta);
+                    bool tambah = konKiri.KoefisienAtauNilai < 0;
+                    aksi = solver.ProsesPindahSuku(saatIni, konKiri, dariRuasKiri: true, pilihTambah: tambah);
+                }
+                else if (k.RuasKanan.Any(b => b.Jenis == JenisBlokPersamaan.SukuVariabel)
+                      && k.RuasKanan.Any(b => b.Jenis == JenisBlokPersamaan.SukuKonstanta))
+                {
+                    var konKanan = k.RuasKanan.First(b => b.Jenis == JenisBlokPersamaan.SukuKonstanta);
+                    bool tambah = konKanan.KoefisienAtauNilai < 0;
+                    aksi = solver.ProsesPindahSuku(saatIni, konKanan, dariRuasKiri: false, pilihTambah: tambah);
+                }
+                else if (k.RuasKiri.Count == 1 && k.RuasKiri[0].PunyaFaktorDiseret)
+                {
+                    var blok = k.RuasKiri[0];
+                    aksi = solver.ProsesPindahFaktor(saatIni, blok, pilihKali: blok.FaktorAdalahPembagi);
+                }
+                else if (k.RuasKanan.Count == 1 && k.RuasKanan[0].PunyaFaktorDiseret)
+                {
+                    var blok = k.RuasKanan[0];
+                    aksi = solver.ProsesPindahFaktor(saatIni, blok, pilihKali: blok.FaktorAdalahPembagi);
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Tidak ada langkah drag-and-drop lanjutan untuk '{saatIni}'.");
+                }
+
+                saatIni = SelesaikanJikaAdaTugas(solver, aksi);
+                k = solver.UraiKeadaanPersamaan(saatIni);
+            }
+
+            Pastikan(k.SudahSelesai && k.NilaiSolusi == soal.NilaiVariabelBenar,
+                $"Soal '{soal.Langkah[0].Ekspresi}' harus selesai dengan x = {soal.NilaiVariabelBenar} (akhir: '{saatIni}').");
+        }
+    }
 });
 
 Console.WriteLine($"Semua {lulus} pengujian lulus.");
