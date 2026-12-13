@@ -24,6 +24,7 @@ public class FormUtama : Form
 
         _penyimpanan = BuatPenyimpanan();
         _progresBelajar = new ProgresBelajar(_penyimpanan);
+        _progresBelajar.ProgresBerubah += TanganiProgresBerubah;
         MuatProgresAwal();
 
         panelUtama = new Panel
@@ -207,10 +208,19 @@ public class FormUtama : Form
         TampilkanLayar(layarHasil);
     }
 
+    private void TanganiProgresBerubah(object? sender, ProgresBerubahEventArgs e)
+    {
+        Text = $"Algequest | Skor: {e.Progres.TotalSkor} | Bintang: {e.Progres.TotalBintang}";
+    }
+
     protected override void Dispose(bool disposing)
     {
-        if (disposing && _penyimpanan is IDisposable disposable)
-            disposable.Dispose();
+        if (disposing)
+        {
+            _progresBelajar.ProgresBerubah -= TanganiProgresBerubah;
+            if (_penyimpanan is IDisposable disposable)
+                disposable.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

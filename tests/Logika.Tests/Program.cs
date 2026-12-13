@@ -658,6 +658,45 @@ Uji("EquationSolver_DragAndDrop_SemuaSoalTerselesaikanBertahap", () =>
     }
 });
 
+Uji("ProgresBelajar_EventProgresBerubahTerpicu", () =>
+{
+    var progres = new ProgresBelajar(new PenyimpananMemori());
+    int jumlahEvent = 0;
+    DataProgres? dataTerakhir = null;
+
+    progres.ProgresBerubah += (_, e) =>
+    {
+        jumlahEvent++;
+        dataTerakhir = e.Progres;
+    };
+
+    progres.MuatProgres();
+    Pastikan(jumlahEvent == 1 && dataTerakhir is not null && dataTerakhir.TotalSkor == 0,
+        "Event ProgresBerubah harus terpicu saat MuatProgres.");
+
+    progres.CatatHasilSesi(Buat(TingkatKesulitan.Mudah, 40, 4, 4));
+    Pastikan(jumlahEvent == 2 && dataTerakhir!.TotalSkor == 40,
+        "Event ProgresBerubah harus terpicu saat CatatHasilSesi.");
+});
+
+Uji("PengelolaSesi_KonstruktorBerantaiDanIDisposable", () =>
+{
+    var mode = new ModeDummy(new SumberAcakDeterministik(7));
+    PengelolaSesi sesiReferensi;
+
+    using (var sesi = new PengelolaSesi(mode, TingkatKesulitan.Mudah))
+    {
+        sesiReferensi = sesi;
+        Pastikan(sesi.ModeEndless, "Konstruktor 2 parameter harus mengarah ke mode endless.");
+        sesi.MulaiSesi();
+        Pastikan(sesi.SoalSaatIni is not null, "Soal harus tersedia sebelum Dispose.");
+    }
+
+    Pastikan(sesiReferensi.SoalSaatIni is null, "SoalSaatIni harus dibersihkan setelah Dispose.");
+    PastikanMelempar<ObjectDisposedException>(() => sesiReferensi.MulaiSesi(),
+        "PengelolaSesi yang sudah di-Dispose harus menolak operasi baru.");
+});
+
 Console.WriteLine($"Semua {lulus} pengujian lulus.");
 
 sealed class ModeDummy : ModePembelajaran
