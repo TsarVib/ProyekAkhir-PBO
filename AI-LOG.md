@@ -80,4 +80,4 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
   - `TambahHasilSesi()` menghitung bintang lebih dulu, sebelum mengubah data apa pun, supaya data tidak berubah setengah jika terjadi kegagalan.
   - Pengujian sementara yang mengharapkan `NotImplementedException` dihapus setelah `HitungBintang()` terisi dan diganti pengujian sebenarnya (bintang, total skor dan riwayat, level selesai lintas sesi, simpan lalu muat ulang).
   - Konflik merge di `tests/Logika.Tests/Program.cs` diselesaikan dengan menyimpan pengujian dari kedua pihak, sehingga 21 pengujian lulus.
-- **Verifikasi:** `dotnet build`, `dotnet run --project tests/Logika.Tests` (21 pengujian lulus), `git merge main` tanpa konflik tersisa, lalu Pull Request. [isi: hasil uji manual `PenyimpananJson` kalau sudah dilakukan]
+
