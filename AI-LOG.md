@@ -65,3 +65,19 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
 - **Verifikasi:** `dotnet build src/Aplikasi/Aplikasi.csproj --no-restore` dan menjalankan aplikasi.
 
 ## Anggota 3
+### Logika & Services: Issue `#9` (`DataProgres`, `HasilSesi`, `ProgresBelajar`, `PenyimpananJson`)
+- **Prompt (ringkas):** Meminta urutan pengerjaan issue `#9` pada branch `logika-services`, lalu kerangka kode untuk dua custom exception, `HasilSesi`, `DataProgres`, `ProgresBerubahEventArgs`, `ProgresBelajar` (DI `IPenyimpanan` dan event `ProgresBerubah`), dan `PenyimpananJson`, serta pemeriksaan kode terhadap konvensi yang dipakai di `Soal.cs`, `ValidasiArgumen.cs`, dan `PenyimpananBerkas.cs`.
+- **Bagian yang dipakai:**
+  - `src/Logika/PenyimpananException.cs` dan `DataProgresTidakValidException.cs`
+  - `src/Logika/HasilSesi.cs`, `DataProgres.cs`, `ProgresBerubahEventArgs.cs`, `ProgresBelajar.cs`
+  - `src/Aplikasi/Services/PenyimpananJson.cs`
+  - `tests/Logika.Tests/Program.cs` (pengujian `HasilSesi`, `DataProgres`, dan `ProgresBelajar` yang ditambahkan ke file milik anggota 1)
+- **Yang diubah dari hasil AI:**
+  - Aturan bintang dan aturan level selesai tidak ditebak. Keduanya ditanyakan ke anggota 1. Hasilnya: 0 benar = 0 bintang, di atas 0 sampai 50% = 1, di atas 50% sampai kurang dari 100% = 2, 100% = 3. Level selesai kalau soal benar di level itu mencapai 10 (Mudah), 20 (Sedang), atau 30 (Sulit), dijumlahkan lintas sesi.
+  - AI sempat menduga aturan bintang ada di FR-11 dan FR-12 pada `PRD.md`. Ternyata keduanya mengatur penyimpanan, jadi dugaan itu dibuang.
+  - Versi awal `PenyimpananJson` membaca berkas di setiap panggilan. Setelah `PenyimpananBerkas.cs` dari kerangka dosen dibandingkan, dibuat ulang: berkas dibaca di konstruktor, kegagalan dibungkus `PenyimpananException`, penulisan lewat berkas `.tmp` lalu dipindahkan, dan constructor chaining ke `%AppData%\Algequest\progres.json`.
+  - `HitungBintang()` memakai perbandingan bilangan bulat (`JumlahBenar == TotalSoal`, `JumlahBenar * 2 <= TotalSoal`), bukan `double`, supaya batas 50% dan 100% tepat. Kasus 0 benar ditambahkan setelah aturannya dikonfirmasi.
+  - `TambahHasilSesi()` menghitung bintang lebih dulu, sebelum mengubah data apa pun, supaya data tidak berubah setengah jika terjadi kegagalan.
+  - Pengujian sementara yang mengharapkan `NotImplementedException` dihapus setelah `HitungBintang()` terisi dan diganti pengujian sebenarnya (bintang, total skor dan riwayat, level selesai lintas sesi, simpan lalu muat ulang).
+  - Konflik merge di `tests/Logika.Tests/Program.cs` diselesaikan dengan menyimpan pengujian dari kedua pihak, sehingga 21 pengujian lulus.
+- **Verifikasi:** `dotnet build`, `dotnet run --project tests/Logika.Tests` (21 pengujian lulus), `git merge main` tanpa konflik tersisa, lalu Pull Request. [isi: hasil uji manual `PenyimpananJson` kalau sudah dilakukan]
