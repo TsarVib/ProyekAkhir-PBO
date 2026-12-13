@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Logika\Logika.csproj" />
+     <Compile Include="..\..\src\Aplikasi\Services\PenyimpananJson.cs"
+           Link="Services\PenyimpananJson.cs" />
   </ItemGroup>
 
 </Project>
