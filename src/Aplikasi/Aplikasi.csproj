@@ -6,7 +6,24 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RollForward>Major</RollForward>
   </PropertyGroup>
+
+  <!-- Allow `dotnet build` and `dotnet run` on Linux/macOS via Wine without affecting Windows builds -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+  </PropertyGroup>
+
+  <Target Name="ConfigureWineRun"
+          BeforeTargets="ComputeRunArguments"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <PropertyGroup>
+      <RunCommand>wine</RunCommand>
+      <RunArguments>&quot;$(TargetDir)$(AssemblyName).exe&quot; $(StartArguments)</RunArguments>
+    </PropertyGroup>
+  </Target>
 
   <ItemGroup>
     <ProjectReference Include="..\Logika\Logika.csproj" />
