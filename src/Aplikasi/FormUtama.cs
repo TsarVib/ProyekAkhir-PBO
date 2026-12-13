@@ -14,6 +14,8 @@ public class FormUtama : Form
     public FormUtama()
     {
         Text = "Algequest";
+        BackColor = TemaAlgequest.Latar;
+        Font = new Font("Segoe UI", 10F, FontStyle.Regular);
         Size = new Size(1366, 768);
         MinimumSize = new Size(1366, 768);
         StartPosition = FormStartPosition.CenterScreen;

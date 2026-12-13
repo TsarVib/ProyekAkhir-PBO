@@ -49,7 +49,7 @@ public class UcLayarBelajar : UserControl
         _soalAktif = daftarSoal[indeksSoal % daftarSoal.Count];
         _pengirimJawaban = pengirimJawaban;
 
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
@@ -57,7 +57,8 @@ public class UcLayarBelajar : UserControl
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 6,
-            Padding = new Padding(60, 28, 60, 28),
+            Padding = new Padding(54, 24, 54, 24),
+            BackColor = Color.Transparent,
         };
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -69,8 +70,8 @@ public class UcLayarBelajar : UserControl
         var lblHeader = new Label
         {
             Text = $"{_mode} | Level: {_level}",
-            Font = new Font("Segoe UI", 18F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
+            Font = new Font("Segoe UI", 17F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.Tinta,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 10),
         };
@@ -80,6 +81,7 @@ public class UcLayarBelajar : UserControl
             AutoSize = true,
             WrapContents = false,
             Margin = new Padding(0, 0, 0, 20),
+            BackColor = Color.Transparent,
         };
 
         int totalTampil = totalSoalSesi ?? _daftarSoal.Count;
@@ -89,8 +91,8 @@ public class UcLayarBelajar : UserControl
             Text = modeEndless
                 ? $"Soal {_indeksSoal + 1} (Mode Endless)"
                 : $"Soal {_indeksSoal + 1} dari {totalTampil}",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(71, 85, 105),
+            Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.TeksLembut,
             AutoSize = true,
             Margin = new Padding(0, 4, 20, 0),
         };
@@ -104,20 +106,26 @@ public class UcLayarBelajar : UserControl
                 Minimum = 0,
                 Maximum = totalTampil,
                 Value = Math.Min(_indeksSoal + 1, totalTampil),
-                Size = new Size(320, 28),
+                Size = new Size(320, 18),
+                Style = ProgressBarStyle.Continuous,
             };
             panelProgres.Controls.Add(progressBar);
         }
 
         var lblPertanyaan = new PanelEkspresiMatematika(
             _soalAktif.Pertanyaan,
-            new Font("Segoe UI", 20F, FontStyle.Bold),
-            Color.FromArgb(15, 23, 42),
+            new Font("Segoe UI", 21F, FontStyle.Bold),
+            TemaAlgequest.Tinta,
             1200)
         {
             Margin = new Padding(0, 0, 0, 20),
             Visible = _mode != "Detektif Persamaan",
         };
+
+        var kartuLangkah = TemaAlgequest.BuatKartu();
+        kartuLangkah.Dock = DockStyle.Fill;
+        kartuLangkah.Padding = new Padding(14);
+        kartuLangkah.Margin = new Padding(0, 0, 0, 16);
 
         var panelLangkah = new TableLayoutPanel
         {
@@ -125,9 +133,10 @@ public class UcLayarBelajar : UserControl
             Dock = DockStyle.Fill,
             AutoScroll = true,
             BackColor = Color.White,
-            Padding = new Padding(20),
-            Margin = new Padding(0, 0, 0, 16),
+            Padding = new Padding(12),
+            Margin = new Padding(0),
         };
+        kartuLangkah.Controls.Add(panelLangkah);
         panelLangkah.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
         var lblJudulLangkah = new Label
@@ -135,8 +144,8 @@ public class UcLayarBelajar : UserControl
             Text = _mode == "Detektif Persamaan"
                 ? "Langkah Penyelesaian (klik langkah yang salah):"
                 : "Langkah Penyelesaian:",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(51, 65, 85),
+            Font = new Font("Segoe UI", 13F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.Tinta,
             AutoSize = true,
             Anchor = AnchorStyles.None,
             Margin = new Padding(0, 0, 0, 10),
@@ -156,7 +165,7 @@ public class UcLayarBelajar : UserControl
             var ekspresi = new PanelEkspresiMatematika(
                 teksLangkah,
                 new Font("Segoe UI", adalahSoalAwalDetektif ? 16F : 13.5F, adalahSoalAwalDetektif ? FontStyle.Bold : FontStyle.Regular),
-                Color.FromArgb(30, 41, 59),
+                TemaAlgequest.Tinta,
                 1040);
 
             panelLangkah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -170,12 +179,12 @@ public class UcLayarBelajar : UserControl
             }
 
             int nomor = langkah.NomorLangkah;
-            var kartu = new Panel
+            var kartu = new KartuAlgequest(Color.White)
             {
                 AutoSize = true,
-                MinimumSize = new Size(920, 44),
+                MinimumSize = new Size(0, 50),
                 BackColor = Color.White,
-                Padding = new Padding(16, 8, 16, 8),
+                Padding = new Padding(16, 10, 16, 10),
                 Margin = new Padding(0, 0, 0, 8),
                 Anchor = AnchorStyles.None,
                 Cursor = Cursors.Hand,
@@ -195,8 +204,8 @@ public class UcLayarBelajar : UserControl
             {
                 bool terpilih = kartu.Tag is int n && _langkahDipilih == n;
                 var warnaBorder = terpilih
-                    ? Color.FromArgb(37, 99, 235)
-                    : (kartu.Focused ? Color.FromArgb(30, 41, 59) : Color.FromArgb(100, 116, 139));
+                    ? TemaAlgequest.Ungu
+                    : (kartu.Focused ? TemaAlgequest.Tinta : TemaAlgequest.Garis);
                 int tebal = terpilih || kartu.Focused ? 2 : 1;
                 using var pena = new Pen(warnaBorder, tebal);
                 e.Graphics.DrawRectangle(pena, 0, 0, kartu.Width - 1, kartu.Height - 1);
@@ -229,6 +238,7 @@ public class UcLayarBelajar : UserControl
             WrapContents = true,
             Margin = new Padding(0, 0, 0, 16),
             Visible = _mode != "Detektif Persamaan",
+            BackColor = Color.Transparent,
         };
 
         if (_mode != "Detektif Persamaan")
@@ -236,16 +246,19 @@ public class UcLayarBelajar : UserControl
             var lblInput = new Label
             {
                 Text = "Masukkan nilai x:",
-                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(30, 41, 59),
+                Font = new Font("Segoe UI", 13F, FontStyle.Bold),
+                ForeColor = TemaAlgequest.Tinta,
                 AutoSize = true,
                 Margin = new Padding(0, 8, 16, 0),
             };
 
             _txtJawaban = new TextBox
             {
-                Font = new Font("Segoe UI", 15F, FontStyle.Regular),
-                Size = new Size(220, 40),
+                Font = new Font("Segoe UI", 14F, FontStyle.Regular),
+                BackColor = Color.White,
+                ForeColor = TemaAlgequest.Tinta,
+                BorderStyle = BorderStyle.FixedSingle,
+                Size = new Size(220, 42),
             };
             _txtJawaban.KeyDown += (_, e) =>
             {
@@ -267,31 +280,10 @@ public class UcLayarBelajar : UserControl
             Anchor = AnchorStyles.None,
         };
 
-        var btnPeriksa = new Button
-        {
-            Text = "Periksa Jawaban",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.FromArgb(37, 99, 235),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(220, 54),
-            Margin = new Padding(0, 0, 16, 0),
-            Cursor = Cursors.Hand,
-        };
+        var btnPeriksa = TemaAlgequest.BuatTombol("Periksa Jawaban", TemaAlgequest.Ungu, Color.White, new Size(220, 52));
         btnPeriksa.Click += (_, _) => PeriksaJawaban();
 
-        var btnLewati = new Button
-        {
-            Text = "Lewati",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(30, 41, 59),
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(160, 54),
-            Cursor = Cursors.Hand,
-        };
-        btnLewati.FlatAppearance.BorderSize = 1;
-        btnLewati.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
+        var btnLewati = TemaAlgequest.BuatTombol("Lewati", Color.White, TemaAlgequest.Tinta, new Size(140, 52));
         btnLewati.Click += (_, _) => SoalDilewati?.Invoke(this, EventArgs.Empty);
 
         panelAksi.Controls.Add(btnPeriksa);
@@ -299,19 +291,11 @@ public class UcLayarBelajar : UserControl
 
         if (modeEndless)
         {
-            var btnKeluar = new Button
-            {
-                Text = "Keluar Sesi",
-                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-                BackColor = Color.FromArgb(254, 242, 242),
-                ForeColor = Color.FromArgb(185, 28, 28),
-                FlatStyle = FlatStyle.Flat,
-                Size = new Size(170, 54),
-                Margin = new Padding(16, 0, 0, 0),
-                Cursor = Cursors.Hand,
-            };
-            btnKeluar.FlatAppearance.BorderSize = 1;
-            btnKeluar.FlatAppearance.BorderColor = Color.FromArgb(185, 28, 28);
+            var btnKeluar = TemaAlgequest.BuatTombol(
+                "Keluar sesi",
+                Color.FromArgb(255, 235, 235),
+                Color.FromArgb(185, 55, 55),
+                new Size(160, 52));
             btnKeluar.Click += (_, _) => KeluarDiklik?.Invoke(this, EventArgs.Empty);
             panelAksi.Controls.Add(btnKeluar);
         }
@@ -319,7 +303,7 @@ public class UcLayarBelajar : UserControl
         layoutUtama.Controls.Add(lblHeader, 0, 0);
         layoutUtama.Controls.Add(panelProgres, 0, 1);
         layoutUtama.Controls.Add(lblPertanyaan, 0, 2);
-        layoutUtama.Controls.Add(panelLangkah, 0, 3);
+        layoutUtama.Controls.Add(kartuLangkah, 0, 3);
         layoutUtama.Controls.Add(panelInput, 0, 4);
         layoutUtama.Controls.Add(panelAksi, 0, 5);
 
@@ -332,9 +316,9 @@ public class UcLayarBelajar : UserControl
         foreach (var kartu in _kartuLangkah)
         {
             bool terpilih = kartu.Tag is int n && n == nomorLangkah;
-            kartu.BackColor = terpilih ? Color.FromArgb(219, 234, 254) : Color.White;
+            kartu.BackColor = terpilih ? TemaAlgequest.Lavender : Color.White;
             if (kartu.Controls.Count > 0)
-                kartu.Controls[0].ForeColor = terpilih ? Color.FromArgb(30, 64, 175) : Color.FromArgb(30, 41, 59);
+                kartu.Controls[0].ForeColor = terpilih ? TemaAlgequest.Ungu : TemaAlgequest.Tinta;
             kartu.Invalidate();
         }
     }

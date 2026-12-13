@@ -26,108 +26,130 @@ public class UcPemilihanMode : UserControl
 
     public UcPemilihanMode()
     {
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 9,
-            Padding = new Padding(60, 32, 60, 32),
+            RowCount = 3,
+            Padding = new Padding(48, 28, 48, 28),
+            BackColor = Color.Transparent,
         };
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var lblJudul = new Label
+        var panelJudul = new FlowLayoutPanel
         {
-            Text = "Pilih Mode & Tingkat Kesulitan",
-            UseMnemonic = false,
-            Font = new Font("Segoe UI", 24F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
+            FlowDirection = FlowDirection.TopDown,
             AutoSize = true,
-            Margin = new Padding(0, 0, 0, 28),
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 18),
+        };
+        var lblJudul = TemaAlgequest.BuatLabel("Atur sesi belajar", 27F, FontStyle.Bold);
+        lblJudul.Margin = new Padding(0, 0, 0, 2);
+        var lblSubjudul = TemaAlgequest.BuatLabel(
+            "Pilih mode, level, dan jumlah soal. Gas pelan-pelan!",
+            12F,
+            FontStyle.Regular,
+            TemaAlgequest.TeksLembut);
+        panelJudul.Controls.Add(lblJudul);
+        panelJudul.Controls.Add(lblSubjudul);
+
+        var panelKonten = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+        };
+        panelKonten.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67F));
+        panelKonten.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
+
+        var kartuPilihan = TemaAlgequest.BuatKartu();
+        kartuPilihan.Dock = DockStyle.Fill;
+        kartuPilihan.Margin = new Padding(0, 0, 16, 0);
+
+        var isiPilihan = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            AutoScroll = true,
         };
 
-        var lblMode = new Label
-        {
-            Text = "1. Pilih Mode Pembelajaran:",
-            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(51, 65, 85),
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 12),
-        };
-
+        var lblMode = BuatLabelBagian("1", "Mode belajar");
         var panelMode = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = true,
-            Margin = new Padding(0, 0, 0, 28),
+            Margin = new Padding(0, 8, 0, 18),
+            BackColor = Color.Transparent,
         };
-
-        _btnDetektif = BuatTombolPilihan("Detektif Persamaan", 300);
+        _btnDetektif = BuatTombolPilihan("Detektif Persamaan", 278);
         _btnDetektif.Click += (_, _) => PilihMode("Detektif Persamaan");
-
-        _btnSolver = BuatTombolPilihan("Equation Solver", 300);
+        _btnSolver = BuatTombolPilihan("Equation Solver", 278);
         _btnSolver.Click += (_, _) => PilihMode("Equation Solver");
-
         panelMode.Controls.Add(_btnDetektif);
         panelMode.Controls.Add(_btnSolver);
 
-        var lblLevel = new Label
-        {
-            Text = "2. Pilih Tingkat Kesulitan:",
-            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(51, 65, 85),
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 12),
-        };
-
+        var lblLevel = BuatLabelBagian("2", "Tingkat kesulitan");
         var panelLevel = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = true,
-            Margin = new Padding(0, 0, 0, 28),
+            Margin = new Padding(0, 8, 0, 0),
+            BackColor = Color.Transparent,
         };
-
-        _btnLevel1 = BuatTombolPilihan("Level 1 (Dasar)", 250);
+        _btnLevel1 = BuatTombolPilihan("Level 1 · Dasar", 205);
         _btnLevel1.Click += (_, _) => PilihLevel(TingkatKesulitan.Mudah);
-
-        _btnLevel2 = BuatTombolPilihan("Level 2 (Menengah)", 250);
+        _btnLevel2 = BuatTombolPilihan("Level 2 · Menengah", 205);
         _btnLevel2.Click += (_, _) => PilihLevel(TingkatKesulitan.Sedang);
-
-        _btnLevel3 = BuatTombolPilihan("Level 3 (Lanjutan)", 250);
+        _btnLevel3 = BuatTombolPilihan("Level 3 · Lanjutan", 205);
         _btnLevel3.Click += (_, _) => PilihLevel(TingkatKesulitan.Sulit);
-
         panelLevel.Controls.Add(_btnLevel1);
         panelLevel.Controls.Add(_btnLevel2);
         panelLevel.Controls.Add(_btnLevel3);
 
-        var lblJumlah = new Label
+        isiPilihan.Controls.Add(lblMode);
+        isiPilihan.Controls.Add(panelMode);
+        isiPilihan.Controls.Add(lblLevel);
+        isiPilihan.Controls.Add(panelLevel);
+        kartuPilihan.Controls.Add(isiPilihan);
+
+        var kartuJumlah = TemaAlgequest.BuatKartu(TemaAlgequest.Lavender);
+        kartuJumlah.Dock = DockStyle.Fill;
+        kartuJumlah.Padding = new Padding(24);
+
+        var layoutJumlah = new TableLayoutPanel
         {
-            Text = "3. Pilih Jumlah Soal:",
-            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(51, 65, 85),
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 12),
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 5,
+            BackColor = Color.Transparent,
         };
+        layoutJumlah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutJumlah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutJumlah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutJumlah.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        layoutJumlah.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var lblJumlah = BuatLabelBagian("3", "Jumlah soal");
+        lblJumlah.Margin = new Padding(0, 0, 0, 18);
 
         var panelJumlah = new FlowLayoutPanel
         {
             AutoSize = true,
-            WrapContents = true,
-            Margin = new Padding(0, 0, 0, 20),
+            WrapContents = false,
+            Margin = new Padding(0, 0, 0, 12),
+            BackColor = Color.Transparent,
         };
-
-        _btnKurang5 = BuatTombolPilihan("- 5", 80);
-        _btnKurang5.Margin = new Padding(0, 0, 8, 12);
+        _btnKurang5 = TemaAlgequest.BuatTombol("- 5", Color.White, TemaAlgequest.Tinta, new Size(58, 48));
+        _btnKurang5.Margin = new Padding(0, 0, 8, 0);
         _btnKurang5.Click += (_, _) => UbahJumlahSoal(-5);
 
         _txtJumlahSoal = new TextBox
@@ -135,11 +157,11 @@ public class UcPemilihanMode : UserControl
             Text = "5",
             Font = new Font("Segoe UI", 18F, FontStyle.Bold),
             TextAlign = HorizontalAlignment.Center,
-            BackColor = Color.FromArgb(219, 234, 254),
-            ForeColor = Color.FromArgb(30, 64, 175),
+            BackColor = Color.White,
+            ForeColor = TemaAlgequest.Ungu,
             BorderStyle = BorderStyle.FixedSingle,
-            Size = new Size(110, 64),
-            Margin = new Padding(0, 10, 8, 12),
+            Size = new Size(96, 48),
+            Margin = new Padding(0, 0, 8, 0),
         };
         _txtJumlahSoal.KeyPress += (_, e) =>
         {
@@ -153,84 +175,74 @@ public class UcPemilihanMode : UserControl
                 PerbaruiDariTextBox();
         };
 
-        _btnTambah5 = BuatTombolPilihan("+ 5", 80);
-        _btnTambah5.Margin = new Padding(0, 0, 24, 12);
+        _btnTambah5 = TemaAlgequest.BuatTombol("+ 5", Color.White, TemaAlgequest.Tinta, new Size(58, 48));
+        _btnTambah5.Margin = new Padding(0);
         _btnTambah5.Click += (_, _) => UbahJumlahSoal(5);
-
-        _btnEndless = BuatTombolPilihan("Endless", 190);
-        _btnEndless.Click += (_, _) => PilihEndless();
-
         panelJumlah.Controls.Add(_btnKurang5);
         panelJumlah.Controls.Add(_txtJumlahSoal);
         panelJumlah.Controls.Add(_btnTambah5);
-        panelJumlah.Controls.Add(_btnEndless);
+
+        _btnEndless = TemaAlgequest.BuatTombol("Mode endless", Color.White, TemaAlgequest.Ungu, new Size(220, 48));
+        _btnEndless.Margin = new Padding(0, 0, 0, 0);
+        _btnEndless.Click += (_, _) => PilihEndless();
+
+        var lblCatatan = TemaAlgequest.BuatLabel(
+            "Pilih angka atau lanjut terus sampai puas. Nggak ada timer kok.",
+            11F,
+            FontStyle.Regular,
+            TemaAlgequest.TeksLembut);
+        lblCatatan.MaximumSize = new Size(260, 0);
+        lblCatatan.Margin = new Padding(0, 16, 0, 0);
+
+        var maskot = new MaskotAlgequest
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 10, 0, 0),
+            MinimumSize = new Size(120, 100),
+        };
+        layoutJumlah.Controls.Add(lblJumlah, 0, 0);
+        layoutJumlah.Controls.Add(panelJumlah, 0, 1);
+        layoutJumlah.Controls.Add(_btnEndless, 0, 2);
+        layoutJumlah.Controls.Add(maskot, 0, 3);
+        layoutJumlah.Controls.Add(lblCatatan, 0, 4);
+        kartuJumlah.Controls.Add(layoutJumlah);
+
+        panelKonten.Controls.Add(kartuPilihan, 0, 0);
+        panelKonten.Controls.Add(kartuJumlah, 1, 0);
 
         var panelAksi = new FlowLayoutPanel
         {
             AutoSize = true,
-            Anchor = AnchorStyles.Left,
+            WrapContents = false,
+            FlowDirection = FlowDirection.RightToLeft,
+            Anchor = AnchorStyles.Right,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 18, 0, 0),
         };
-
-        var btnKembali = new Button
-        {
-            Text = "Kembali",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(30, 41, 59),
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(160, 54),
-            Margin = new Padding(0, 0, 16, 0),
-            Cursor = Cursors.Hand,
-        };
-        btnKembali.FlatAppearance.BorderSize = 1;
-        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
+        var btnKembali = TemaAlgequest.BuatTombol("Kembali", Color.White, TemaAlgequest.Tinta, new Size(140, 50));
         btnKembali.Click += (_, _) => KembaliDiklik?.Invoke(this, EventArgs.Empty);
 
-        _btnMulai = new Button
-        {
-            Text = "Mulai",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.FromArgb(37, 99, 235),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(200, 54),
-            Enabled = false,
-            Cursor = Cursors.Hand,
-        };
+        _btnMulai = TemaAlgequest.BuatTombol("Mulai sesi", TemaAlgequest.Ungu, Color.White, new Size(180, 50));
+        _btnMulai.Enabled = false;
         _btnMulai.Click += (_, _) => MulaiDiklik?.Invoke(this, EventArgs.Empty);
 
-        panelAksi.Controls.Add(btnKembali);
         panelAksi.Controls.Add(_btnMulai);
-
-        layoutUtama.Controls.Add(lblJudul, 0, 0);
-        layoutUtama.Controls.Add(lblMode, 0, 1);
-        layoutUtama.Controls.Add(panelMode, 0, 2);
-        layoutUtama.Controls.Add(lblLevel, 0, 3);
-        layoutUtama.Controls.Add(panelLevel, 0, 4);
-        layoutUtama.Controls.Add(lblJumlah, 0, 5);
-        layoutUtama.Controls.Add(panelJumlah, 0, 6);
-        layoutUtama.Controls.Add(panelAksi, 0, 8);
-
+        panelAksi.Controls.Add(btnKembali);
+        layoutUtama.Controls.Add(panelJudul, 0, 0);
+        layoutUtama.Controls.Add(panelKonten, 0, 1);
+        layoutUtama.Controls.Add(panelAksi, 0, 2);
         Controls.Add(layoutUtama);
     }
 
-    private static Button BuatTombolPilihan(string teks, int lebar)
+    private static Label BuatLabelBagian(string nomor, string teks)
     {
-        var tombol = new Button
-        {
-            Text = teks,
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(30, 41, 59),
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(lebar, 64),
-            Margin = new Padding(0, 0, 16, 12),
-            Cursor = Cursors.Hand,
-        };
-        tombol.FlatAppearance.BorderSize = 1;
-        tombol.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
-        return tombol;
+        var lbl = TemaAlgequest.BuatLabel($"{nomor}   {teks}", 15F, FontStyle.Bold);
+        lbl.Margin = new Padding(0, 0, 0, 0);
+        return lbl;
     }
+
+    private static Button BuatTombolPilihan(string teks, int lebar)
+        => TemaAlgequest.BuatTombol(teks, Color.White, TemaAlgequest.Tinta, new Size(lebar, 58));
 
     private void PilihMode(string mode)
     {
@@ -305,8 +317,8 @@ public class UcPemilihanMode : UserControl
 
     private void AturGayaTextBox(bool aktif)
     {
-        _txtJumlahSoal.BackColor = aktif ? Color.FromArgb(219, 234, 254) : Color.White;
-        _txtJumlahSoal.ForeColor = aktif ? Color.FromArgb(30, 64, 175) : Color.FromArgb(100, 116, 139);
+        _txtJumlahSoal.BackColor = aktif ? Color.White : TemaAlgequest.Lavender;
+        _txtJumlahSoal.ForeColor = aktif ? TemaAlgequest.Ungu : TemaAlgequest.TeksLembut;
     }
 
     private static void AturGayaPilihan(Button tombol, bool terpilih)

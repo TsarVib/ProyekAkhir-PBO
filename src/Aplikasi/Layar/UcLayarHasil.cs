@@ -11,7 +11,7 @@ public class UcLayarHasil : UserControl
     {
         ArgumentNullException.ThrowIfNull(hasil);
 
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
@@ -19,7 +19,8 @@ public class UcLayarHasil : UserControl
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 6,
-            Padding = new Padding(60, 40, 60, 40),
+            Padding = new Padding(54, 28, 54, 28),
+            BackColor = Color.Transparent,
         };
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -30,39 +31,44 @@ public class UcLayarHasil : UserControl
         var lblJudul = new Label
         {
             Text = "Hasil Sesi Belajar",
-            Font = new Font("Segoe UI", 26F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
+            Font = new Font("Segoe UI", 25F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.Tinta,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 8),
         };
 
         var lblPetunjuk = new Label
         {
-            Text = "Berikut ringkasan pencapaianmu pada sesi ini. Pilih 'Ulangi Permainan' untuk berlatih lagi.",
-            Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-            ForeColor = Color.FromArgb(71, 85, 105),
+            Text = "Sesi selesai! Ini progres kecil yang berhasil kamu kumpulkan.",
+            Font = new Font("Segoe UI", 13F, FontStyle.Regular),
+            ForeColor = TemaAlgequest.TeksLembut,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 28),
         };
+
+        var kartuRingkasan = TemaAlgequest.BuatKartu();
+        kartuRingkasan.AutoSize = true;
+        kartuRingkasan.Padding = new Padding(26, 22, 26, 14);
+        kartuRingkasan.Margin = new Padding(0, 0, 0, 12);
 
         var panelKartu = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.TopDown,
             AutoSize = true,
             WrapContents = false,
-            BackColor = Color.White,
-            Padding = new Padding(28),
-            Margin = new Padding(0, 0, 0, 28),
+            BackColor = Color.Transparent,
+            Margin = new Padding(0),
         };
+        kartuRingkasan.Controls.Add(panelKartu);
 
         int bintang = hasil.HitungBintang();
         string teksBintang = new string('★', bintang) + new string('☆', 3 - bintang);
 
-        panelKartu.Controls.Add(BuatBarisInfo($"Mode: {hasil.NamaMode}"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Level: {hasil.Level}"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Total Skor: {hasil.Skor}"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Jawaban Benar: {hasil.JumlahBenar} dari {hasil.TotalSoal} soal"));
-        panelKartu.Controls.Add(BuatBarisInfo($"Bintang: {teksBintang} ({bintang}/3)", Color.FromArgb(146, 64, 14)));
+        panelKartu.Controls.Add(BuatBarisInfo($"Mode  ·  {hasil.NamaMode}"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Level  ·  {hasil.Level}"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Skor  ·  {hasil.Skor}"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Jawaban benar  ·  {hasil.JumlahBenar} dari {hasil.TotalSoal}"));
+        panelKartu.Controls.Add(BuatBarisInfo($"Bintang  ·  {teksBintang}  ({bintang}/3)", Color.FromArgb(190, 135, 14)));
 
         var panelAksi = new FlowLayoutPanel
         {
@@ -70,31 +76,10 @@ public class UcLayarHasil : UserControl
             WrapContents = false,
         };
 
-        var btnUlangi = new Button
-        {
-            Text = "Ulangi Permainan",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.FromArgb(37, 99, 235),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(240, 56),
-            Margin = new Padding(0, 0, 16, 0),
-            Cursor = Cursors.Hand,
-        };
+        var btnUlangi = TemaAlgequest.BuatTombol("Main lagi", TemaAlgequest.Ungu, Color.White, new Size(190, 52));
         btnUlangi.Click += (_, _) => UlangiDiklik?.Invoke(this, EventArgs.Empty);
 
-        var btnMenu = new Button
-        {
-            Text = "Kembali ke Menu Utama",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(30, 41, 59),
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(270, 56),
-            Cursor = Cursors.Hand,
-        };
-        btnMenu.FlatAppearance.BorderSize = 1;
-        btnMenu.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
+        var btnMenu = TemaAlgequest.BuatTombol("Ke menu utama", Color.White, TemaAlgequest.Tinta, new Size(210, 52));
         btnMenu.Click += (_, _) => KembaliKeMenuDiklik?.Invoke(this, EventArgs.Empty);
 
         panelAksi.Controls.Add(btnUlangi);
@@ -102,7 +87,13 @@ public class UcLayarHasil : UserControl
 
         layoutUtama.Controls.Add(lblJudul, 0, 0);
         layoutUtama.Controls.Add(lblPetunjuk, 0, 1);
-        layoutUtama.Controls.Add(panelKartu, 0, 2);
+        layoutUtama.Controls.Add(kartuRingkasan, 0, 2);
+        layoutUtama.Controls.Add(new MaskotAlgequest
+        {
+            Size = new Size(132, 132),
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(0, 8, 0, 8),
+        }, 0, 3);
         layoutUtama.Controls.Add(panelAksi, 0, 4);
 
         Controls.Add(layoutUtama);
@@ -111,9 +102,9 @@ public class UcLayarHasil : UserControl
     private static Label BuatBarisInfo(string teks, Color? warna = null) => new()
     {
         Text = teks,
-        Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-        ForeColor = warna ?? Color.FromArgb(30, 41, 59),
+        Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+        ForeColor = warna ?? TemaAlgequest.Tinta,
         AutoSize = true,
-        Margin = new Padding(0, 0, 0, 12),
+        Margin = new Padding(0, 0, 0, 14),
     };
 }

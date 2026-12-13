@@ -47,4 +47,11 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
 
 ## Anggota 2
 
+### Penyegaran UI Algequest
+- **Prompt (ringkas):** Memperbarui desain seluruh layar Algequest agar terasa modern, playful, dan cocok untuk Gen Z, menambahkan animasi ringan, serta menjaga fungsi dan alur yang sudah ada.
+- **Bagian yang dipakai:** `src/Aplikasi/FormUtama.cs`, komponen layar di `src/Aplikasi/Layar/`, dan `TemaAlgequest.cs` (palet, kartu/tombol rounded, maskot vektor yang bergerak).
+- **Referensi:** Meninjau kategori Education di Figma Community sebagai arah visual. Hasil dan detail template tidak dapat dimuat (403), jadi tidak menyalin file/desain tertentu.
+- **Yang diubah dari hasil AI:** Menjaga event, pemilihan mode/level/jumlah soal, evaluasi, penyimpanan, dan navigasi tetap sama; perubahan dibatasi pada presentasi visual, microcopy, animasi maskot/hover, serta menghapus kartu statistik dari menu awal.
+- **Verifikasi:** `dotnet build src/Aplikasi/Aplikasi.csproj --no-restore` dan menjalankan aplikasi.
+
 ## Anggota 3
