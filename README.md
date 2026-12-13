@@ -433,11 +433,11 @@ Isi dengan `selesai`, `sebagian`, atau `belum`.
 
 | ID | Persyaratan | Status | Catatan |
 |---|---|---|---|
-| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | Selesai |Ide telah disetujui dosen. Aplikasi ditujukan untuk siswa SMP dengan dua mode pembelajaran, tiga tingkat kesulitan, dan generator soal acak dengan minimal 30 variasi soal. |
-| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | TULIS_DI_SINI | |
-| K6 | Event | TULIS_DI_SINI | |
-| K7 | Logika murni | TULIS_DI_SINI | |
+| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | selesai | Ide telah disetujui dosen. Aplikasi memiliki dua mode pembelajaran, tiga tingkat kesulitan, minimal 30 variasi soal, umpan balik edukatif, dan penyimpanan progres lokal. Paket rilis Windows mandiri, uji coba pengguna, aspek privasi dan etika, serta panduan penggunaan telah diselesaikan. |
+| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | selesai | Enkapsulasi diterapkan melalui field private dan properti private setter. Pewarisan dan polimorfisme diterapkan melalui ModePembelajaran, DetektifPersamaan, dan EquationSolver. Komposisi diterapkan pada Soal dan LangkahPersamaan. Dependency Injection menggunakan ISumberAcak dan IPenyimpanan. Penanganan kesalahan menggunakan custom exception serta pengelolaan siklus hidup objek menggunakan IDisposable. |
+| K6 | Event | selesai | Event ProgresBerubah pada ProgresBelajar digunakan untuk memberi notifikasi kepada FormUtama ketika progres belajar diperbarui sehingga tampilan dapat diperbarui secara otomatis. |
+| K7 | Logika murni | selesai | Logika pembelajaran, pengelolaan sesi, evaluasi jawaban, dan perhitungan skor dipisahkan dalam proyek Logika tanpa ketergantungan pada Windows Forms. Antarmuka pengguna dan akses berkas ditempatkan dalam proyek Aplikasi. |
 
 ## Yang belum selesai
 
-TULIS_DI_SINI (tulis "tidak ada" bila semuanya selesai)
+Tidak ada.
