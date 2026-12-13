@@ -34,7 +34,7 @@ Arsitektur **Algequest** memisahkan logika murni di proyek `src/Logika` dari ant
 Pola desain yang diterapkan:
 - **Strategy & Dependency Injection:** `ISumberAcak` (`SumberAcakSistem`, `SumberAcakDeterministik`) untuk pembangkitan soal acak dan `IPenyimpanan` (`PenyimpananJson`, `PenyimpananMemori`) untuk persistensi progres, keduanya disuntikkan melalui konstruktor.
 - **Polimorfisme / Template Method:** `ModePembelajaran` (`abstract`) mendefinisikan kerangka pembuatan soal acak dan evaluasi jawaban yang di-override oleh `DetektifPersamaan` dan `EquationSolver`.
-- **Observer (Event):** `ProgresBelajar` memicu event `ProgresBerubah` saat progres diperbarui, dan `AlgequestForm` berlangganan event tersebut untuk menyegarkan tampilan.
+- **Observer (Event):** `ProgresBelajar` memicu event `ProgresBerubah` saat progres diperbarui, dan `FormUtama` berlangganan event tersebut untuk menyegarkan tampilan.
 
 ```mermaid
 classDiagram
@@ -53,25 +53,23 @@ classDiagram
         +AcakUrutan~T~(IList~T~ daftar) void
     }
 
-    class SumberAcakSistem {
+    class SumberAcakDasar {
+        <<abstract>>
         -Random _random
-        +SumberAcakSistem()
+        #SumberAcakDasar(Random random)
         +Berikutnya(int minInklusif, int maksEksklusif) int
         +AcakUrutan~T~(IList~T~ daftar) void
+    }
+
+    class SumberAcakSistem {
+        +SumberAcakSistem()
     }
 
     class SumberAcakDeterministik {
-        -Random _random
         +SumberAcakDeterministik(int seed)
-        +Berikutnya(int minInklusif, int maksEksklusif) int
-        +AcakUrutan~T~(IList~T~ daftar) void
     }
 
     class LangkahPersamaan {
-        -int _nomorLangkah
-        -string _ekspresi
-        -string _keterangan
-        -bool _adalahSalah
         +int NomorLangkah
         +string Ekspresi
         +string Keterangan
@@ -81,12 +79,7 @@ classDiagram
     }
 
     class Soal {
-        -string _id
-        -TingkatKesulitan _level
-        -string _pertanyaan
-        -int _nilaiVariabelBenar
         -List~LangkahPersamaan~ _langkah
-        -string _penjelasan
         +string Id
         +TingkatKesulitan Level
         +string Pertanyaan
@@ -102,13 +95,81 @@ classDiagram
         +int PoinDiperoleh
         +string UmpanBalik
         +HasilEvaluasi(bool benar, int poinDiperoleh, string umpanBalik)
+        +ToString() string
+    }
+
+    class JenisBlokPersamaan {
+        <<enumeration>>
+        SukuVariabel
+        SukuKonstanta
+        KurungDistributif
+        PecahanMajemuk
+    }
+
+    class BlokPersamaan {
+        -List~BlokPersamaan~ _sukuPembilang
+        -List~BlokPersamaan~ _sukuDalamKurung
+        +JenisBlokPersamaan Jenis
+        +string TeksTampil
+        +string EkspresiSuku
+        +int KoefisienAtauNilai
+        +int Penyebut
+        +bool PunyaFaktorDiseret
+        +int NilaiFaktorDiseret
+        +bool FaktorAdalahPembagi
+        +IReadOnlyList~BlokPersamaan~ SukuPembilang
+        +IReadOnlyList~BlokPersamaan~ SukuDalamKurung
+        +bool BisaDiseretSebagaiSuku
+        +bool BisaBukaKurung
+        +BlokPersamaan(...)
+        +ToString() string
+    }
+
+    class KeadaanPersamaan {
+        -List~BlokPersamaan~ _ruasKiri
+        -List~BlokPersamaan~ _ruasKanan
+        +string EkspresiSaatIni
+        +IReadOnlyList~BlokPersamaan~ RuasKiri
+        +IReadOnlyList~BlokPersamaan~ RuasKanan
+        +bool SudahSelesai
+        +int? NilaiSolusi
+        +KeadaanPersamaan(string ekspresiSaatIni, IEnumerable~BlokPersamaan~ ruasKiri, IEnumerable~BlokPersamaan~ ruasKanan, bool sudahSelesai, int? nilaiSolusi)
+        +ToString() string
+    }
+
+    class JenisTugasPenyederhanaan {
+        <<enumeration>>
+        HitungKonstanta
+        SederhanakanVariabel
+        DistributifKurung
+    }
+
+    class TugasPenyederhanaan {
+        +JenisTugasPenyederhanaan Jenis
+        +string PromptUtama
+        +string LabelInputPertama
+        +string? LabelInputKedua
+        +int TargetNilaiPertama
+        +int TargetNilaiKedua
+        +string PersamaanSetelahSelesai
+        +string CatatanLangkah
+        +TugasPenyederhanaan(...)
+        +ToString() string
+    }
+
+    class HasilAksiPindahRuas {
+        +bool Berhasil
+        +string PersamaanBaru
+        +string LangkahTercatat
+        +string UmpanBalik
+        +TugasPenyederhanaan? TugasBerikutnya
+        +HasilAksiPindahRuas(bool berhasil, string persamaanBaru, string langkahTercatat, string umpanBalik, TugasPenyederhanaan? tugasBerikutnya)
+        +ToString() string
     }
 
     class ModePembelajaran {
         <<abstract>>
         #ISumberAcak SumberAcak
-        -string _namaMode
-        -string _panduanSingkat
         +string NamaMode
         +string PanduanSingkat
         #ModePembelajaran(string namaMode, string panduanSingkat, ISumberAcak sumberAcak)
@@ -119,6 +180,7 @@ classDiagram
     }
 
     class DetektifPersamaan {
+        -int _nomorSoal
         +DetektifPersamaan(ISumberAcak sumberAcak)
         +BuatSoalAcak(TingkatKesulitan level) Soal
         +EvaluasiJawaban(Soal soal, string jawabanPengguna) HasilEvaluasi
@@ -126,9 +188,20 @@ classDiagram
     }
 
     class EquationSolver {
+        -int _nomorSoal
+        -int _jumlahKesalahanLangkah
+        +int JumlahKesalahanLangkah
         +EquationSolver(ISumberAcak sumberAcak)
         +BuatSoalAcak(TingkatKesulitan level) Soal
         +ValidasiLangkahPindahRuas(string ekspresiSaatIni, string operasiPengguna) bool
+        +TerapkanLangkahPindahRuas(string ekspresiSaatIni, string operasiPengguna) string
+        +UraiKeadaanPersamaan(string ekspresiSaatIni) KeadaanPersamaan
+        +ProsesPindahSuku(...) HasilAksiPindahRuas
+        +ProsesPindahFaktor(...) HasilAksiPindahRuas
+        +ProsesPindahKomponen(...) HasilAksiPindahRuas
+        +MulaiDistribusiKurung(...) HasilAksiPindahRuas
+        +SelesaikanTugasPenyederhanaan(...) HasilAksiPindahRuas
+        +BukaKurungPersamaan(string ekspresiSaatIni) HasilAksiPindahRuas
         +EvaluasiJawaban(Soal soal, string jawabanPengguna) HasilEvaluasi
         +ToString() string
     }
@@ -156,22 +229,24 @@ classDiagram
         +IReadOnlyList~HasilSesi~ RiwayatSesi
         +DataProgres()
         +TambahHasilSesi(HasilSesi hasil) void
+        +HitungSoalBenar(TingkatKesulitan level) int
+        +TargetSoalBenar(TingkatKesulitan level)$ int
     }
 
     class ProgresBerubahEventArgs {
-        +DataProgres DataTerbaru
-        +ProgresBerubahEventArgs(DataProgres dataTerbaru)
+        +DataProgres Progres
+        +ProgresBerubahEventArgs(DataProgres progres)
     }
 
     class IPenyimpanan {
         <<interface>>
-        +Muat(string kunci) string
+        +Muat(string kunci) string?
         +Simpan(string kunci, string nilai) void
     }
 
     class PenyimpananMemori {
         -Dictionary~string, string~ _data
-        +Muat(string kunci) string
+        +Muat(string kunci) string?
         +Simpan(string kunci, string nilai) void
     }
 
@@ -179,7 +254,7 @@ classDiagram
         -IPenyimpanan _penyimpanan
         -DataProgres _data
         +DataProgres Data
-        +EventHandler~ProgresBerubahEventArgs~ ProgresBerubah
+        +event EventHandler~ProgresBerubahEventArgs~ ProgresBerubah
         +ProgresBelajar(IPenyimpanan penyimpanan)
         +MuatProgres() void
         +CatatHasilSesi(HasilSesi hasil) void
@@ -188,21 +263,25 @@ classDiagram
 
     class PengelolaSesi {
         -ModePembelajaran _modeAktif
-        -ProgresBelajar _progres
+        -int? _targetJumlahSoal
         -List~Soal~ _daftarSoalSesi
-        -int _indeksSaatIni
-        -int _skorSesi
-        -int _jumlahBenar
+        -bool _sudahDibuang
         +TingkatKesulitan LevelAktif
-        +Soal SoalSaatIni
+        +bool ModeEndless
+        +int? TotalSoalSesi
+        +Soal? SoalSaatIni
         +int NomorSoalAktif
-        +int TotalSoalSesi
+        +int JumlahSoalDijawab
         +int SkorSesi
+        +int JumlahBenar
         +bool SesiSelesai
-        +PengelolaSesi(ModePembelajaran mode, ProgresBelajar progres, TingkatKesulitan level, int jumlahSoal)
+        +PengelolaSesi(ModePembelajaran mode, TingkatKesulitan level)
+        +PengelolaSesi(ModePembelajaran mode, TingkatKesulitan level, int? jumlahSoal)
         +MulaiSesi() void
         +KirimJawaban(string jawaban) HasilEvaluasi
-        +SelesaikanSesi() HasilSesi
+        +LewatiSoal() void
+        +SelesaikanSesi() void
+        +Dispose() void
     }
 
     class PenyimpananException {
@@ -215,44 +294,104 @@ classDiagram
         +DataProgresTidakValidException(string pesan, Exception inner)
     }
 
+    class JawabanDetektifTidakValidException {
+        +JawabanDetektifTidakValidException(string pesan)
+        +JawabanDetektifTidakValidException(string pesan, Exception innerException)
+    }
+
+    class JawabanEquationSolverTidakValidException {
+        +JawabanEquationSolverTidakValidException(string pesan)
+        +JawabanEquationSolverTidakValidException(string pesan, Exception innerException)
+    }
+
     %% ===== PROYEK APLIKASI (WinForms & File I/O) =====
 
     class PenyimpananJson {
-        -string _jalurBerkas
-        -Dictionary~string, string~ _cache
-        -bool _disposed
+        -string _jalur
+        -Dictionary~string, string~ _data
+        -bool _sudahDibuang
         +PenyimpananJson()
-        +PenyimpananJson(string jalurBerkas)
-        +Muat(string kunci) string
+        +PenyimpananJson(string namaAplikasi)
+        +PenyimpananJson(string namaAplikasi, string folderDasar)
+        +Muat(string kunci) string?
         +Simpan(string kunci, string nilai) void
         +Dispose() void
     }
 
-    class AlgequestForm {
-        -ProgresBelajar _progres
-        -PengelolaSesi _pengelolaSesi
-        +AlgequestForm()
-        -TanganiProgresBerubah(object sender, ProgresBerubahEventArgs e) void
+    class PenyimpananBerkas {
+        -string _jalur
+        -Dictionary~string, string~ _data
+        +PenyimpananBerkas(string namaAplikasi)
+        +Muat(string kunci) string?
+        +Simpan(string kunci, string nilai) void
+    }
+
+    class FormUtama {
+        -Panel panelUtama
+        -IPenyimpanan _penyimpanan
+        -ProgresBelajar _progresBelajar
+        +FormUtama()
+        +TampilkanLayar(UserControl layar) void
+        -TanganiProgresBerubah(object? sender, ProgresBerubahEventArgs e) void
+        #Dispose(bool disposing) void
+    }
+
+    class UcLayarAwal {
+        +event EventHandler? MulaiBelajarDiklik
+        +event EventHandler? RiwayatDiklik
+    }
+
+    class UcPemilihanMode {
+        +event EventHandler? MulaiDiklik
+        +event EventHandler? KembaliDiklik
+    }
+
+    class UcLayarBelajar {
+        +event EventHandler~HasilEvaluasiEventArgs~? JawabanDiperiksa
+        +event EventHandler? SoalDilewati
+        +event EventHandler? KeluarDiklik
+    }
+
+    class UcUmpanBalik {
+        +event EventHandler? LanjutDiklik
+        +event EventHandler? KeluarDiklik
+    }
+
+    class UcLayarHasil {
+        +event EventHandler? UlangiDiklik
+        +event EventHandler? KembaliKeMenuDiklik
+    }
+
+    class UcHistory {
+        +event EventHandler? KembaliDiklik
     }
 
     %% ===== RELASI PEWARISAN & IMPLEMENTASI =====
-    ISumberAcak <|.. SumberAcakSistem
-    ISumberAcak <|.. SumberAcakDeterministik
+    ISumberAcak <|.. SumberAcakDasar
+    SumberAcakDasar <|-- SumberAcakSistem
+    SumberAcakDasar <|-- SumberAcakDeterministik
     ModePembelajaran <|-- DetektifPersamaan
     ModePembelajaran <|-- EquationSolver
     IPenyimpanan <|.. PenyimpananMemori
     IPenyimpanan <|.. PenyimpananJson
+    IPenyimpanan <|.. PenyimpananBerkas
 
     %% ===== RELASI KOMPOSISI, ASOSIASI & DEPENDENSI =====
     ModePembelajaran --> ISumberAcak : memakai (DI)
     ModePembelajaran ..> Soal : menghasilkan
     ModePembelajaran ..> HasilEvaluasi : mengembalikan
+    DetektifPersamaan ..> JawabanDetektifTidakValidException : melempar
+    EquationSolver ..> KeadaanPersamaan : mengurai
+    EquationSolver ..> HasilAksiPindahRuas : menghasilkan
+    EquationSolver ..> JawabanEquationSolverTidakValidException : melempar
+    KeadaanPersamaan *-- BlokPersamaan : memuat blok
+    BlokPersamaan --> JenisBlokPersamaan : berjenis
+    HasilAksiPindahRuas --> TugasPenyederhanaan : opsional
+    TugasPenyederhanaan --> JenisTugasPenyederhanaan : berjenis
     Soal *-- LangkahPersamaan : terdiri dari
     Soal --> TingkatKesulitan : berlevel
     PengelolaSesi --> ModePembelajaran : memakai polimorfik
-    PengelolaSesi --> ProgresBelajar : mencatat ke
     PengelolaSesi *-- Soal : daftar sesi
-    PengelolaSesi ..> HasilSesi : membuat
     ProgresBelajar --> IPenyimpanan : memakai (DI)
     ProgresBelajar *-- DataProgres : mengelola
     ProgresBelajar ..> ProgresBerubahEventArgs : memicu event
@@ -260,8 +399,16 @@ classDiagram
     DataProgres *-- HasilSesi : menyimpan riwayat
     ProgresBelajar ..> DataProgresTidakValidException : melempar
     PenyimpananJson ..> PenyimpananException : melempar
-    AlgequestForm --> ProgresBelajar : melanggan event
-    AlgequestForm --> PengelolaSesi : mengendalikan
+    FormUtama --> IPenyimpanan : memakai
+    FormUtama --> ProgresBelajar : melanggan event
+    FormUtama ..> PengelolaSesi : membuat & menjalankan
+    FormUtama ..> HasilSesi : membuat & mencatat
+    FormUtama ..> UcLayarAwal : menampilkan
+    FormUtama ..> UcPemilihanMode : menampilkan
+    FormUtama ..> UcLayarBelajar : menampilkan
+    FormUtama ..> UcUmpanBalik : menampilkan
+    FormUtama ..> UcLayarHasil : menampilkan
+    FormUtama ..> UcHistory : menampilkan
 ```
 
 ## Cara menjalankan (untuk pengembang)
