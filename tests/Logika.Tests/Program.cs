@@ -1,4 +1,5 @@
 using Logika;
+using Aplikasi.Services;
 
 int lulus = 0;
 
@@ -697,6 +698,752 @@ Uji("PengelolaSesi_KonstruktorBerantaiDanIDisposable", () =>
         "PengelolaSesi yang sudah di-Dispose harus menolak operasi baru.");
 });
 
+string folderUji = Path.Combine(
+    Path.GetTempPath(),
+    "AlgequestTest_" + Guid.NewGuid().ToString("N")
+);
+
+Directory.CreateDirectory(folderUji);
+
+try
+{
+    // UT-01 Validasi nama aplikasi kosong
+    Uji("PenyimpananJson_NamaAplikasiKosong", () =>
+    {
+        PastikanMelempar<ArgumentException>(
+            () => new PenyimpananJson("", folderUji),
+            "Nama aplikasi kosong harus ditolak."
+        );
+    });
+
+    // UT-02 Validasi folder dasar kosong
+    Uji("PenyimpananJson_FolderDasarKosong", () =>
+    {
+        PastikanMelempar<ArgumentException>(
+            () => new PenyimpananJson("TestApp", ""),
+            "Folder dasar kosong harus ditolak."
+        );
+    });
+
+    // UT-03 Data belum tersedia
+    Uji("PenyimpananJson_DataBelumTersedia", () =>
+    {
+        using var penyimpanan =
+            new PenyimpananJson("Test03", folderUji);
+
+        var hasil = penyimpanan.Muat("skor");
+
+        Pastikan(hasil == null,
+            "Data yang belum tersedia harus null.");
+    });
+
+    // UT-04 Menyimpan dan memuat data
+    Uji("PenyimpananJson_SimpanDanMuat", () =>
+    {
+        using var penyimpanan =
+            new PenyimpananJson("Test04", folderUji);
+
+        penyimpanan.Simpan("skor", "100");
+
+        var hasil = penyimpanan.Muat("skor");
+
+        Pastikan(hasil == "100",
+            "Data yang dimuat harus sesuai.");
+    });
+
+    // UT-05 Menimpa data lama
+    Uji("PenyimpananJson_TimpaDataLama", () =>
+    {
+        using var penyimpanan =
+            new PenyimpananJson("Test05", folderUji);
+
+        penyimpanan.Simpan("skor", "100");
+        penyimpanan.Simpan("skor", "200");
+
+        Pastikan(penyimpanan.Muat("skor") == "200",
+            "Data lama harus diperbarui.");
+    });
+
+    // UT-06 Data tetap tersimpan
+    Uji("PenyimpananJson_DataTetapTersimpan", () =>
+    {
+        using (var penyimpanan =
+            new PenyimpananJson("Test06", folderUji))
+        {
+            penyimpanan.Simpan("level", "Sulit");
+        }
+
+        using var penyimpananBaru =
+            new PenyimpananJson("Test06", folderUji);
+
+        Pastikan(
+            penyimpananBaru.Muat("level") == "Sulit",
+            "Data harus tetap ada setelah dibuka ulang."
+        );
+    });
+
+    // UT-07 File JSON rusak
+    Uji("PenyimpananJson_JsonRusak", () =>
+    {
+        string folder =
+            Path.Combine(folderUji, "Test07");
+
+        Directory.CreateDirectory(folder);
+
+        File.WriteAllText(
+            Path.Combine(folder, "progres.json"),
+            "{ JSON RUSAK !!!"
+        );
+
+        PastikanMelempar<PenyimpananException>(
+            () => new PenyimpananJson(
+                "Test07", folderUji),
+            "JSON rusak harus menghasilkan exception."
+        );
+    });
+
+    // UT-08 File JSON kosong
+    Uji("PenyimpananJson_JsonKosong", () =>
+    {
+        string folder =
+            Path.Combine(folderUji, "Test08");
+
+        Directory.CreateDirectory(folder);
+
+        File.WriteAllText(
+            Path.Combine(folder, "progres.json"),
+            ""
+        );
+
+        using var penyimpanan =
+            new PenyimpananJson("Test08", folderUji);
+
+        Pastikan(penyimpanan.Muat("skor") == null,
+            "JSON kosong harus menghasilkan data kosong.");
+    });
+
+    // UT-09 Muat setelah Dispose
+    Uji("PenyimpananJson_MuatSetelahDispose", () =>
+    {
+        var penyimpanan =
+            new PenyimpananJson("Test09", folderUji);
+
+        penyimpanan.Dispose();
+
+        PastikanMelempar<ObjectDisposedException>(
+            () => penyimpanan.Muat("skor"),
+            "Muat setelah Dispose harus ditolak."
+        );
+    });
+
+    // UT-10 Simpan setelah Dispose
+    Uji("PenyimpananJson_SimpanSetelahDispose", () =>
+    {
+        var penyimpanan =
+            new PenyimpananJson("Test10", folderUji);
+
+        penyimpanan.Dispose();
+
+        PastikanMelempar<ObjectDisposedException>(
+            () => penyimpanan.Simpan("skor", "100"),
+            "Simpan setelah Dispose harus ditolak."
+        );
+    });
+}
+finally
+{
+    // Membersihkan data sementara pengujian
+    if (Directory.Exists(folderUji))
+    {
+        Directory.Delete(folderUji, true);
+    }
+}
+
+Uji("BlokPersamaan_SukuVariabelValid", () =>
+{
+    var blok = new BlokPersamaan(
+        JenisBlokPersamaan.SukuVariabel,
+        "3x",
+        "3x",
+        3
+    );
+
+    Pastikan(
+        blok.Jenis == JenisBlokPersamaan.SukuVariabel,
+        "Jenis blok harus suku variabel."
+    );
+
+    Pastikan(blok.TeksTampil == "3x",
+        "Teks tampil harus 3x.");
+
+    Pastikan(blok.EkspresiSuku == "3x",
+        "Ekspresi suku harus 3x.");
+
+    Pastikan(blok.KoefisienAtauNilai == 3,
+        "Koefisien harus bernilai 3.");
+
+    Pastikan(blok.Penyebut == 1,
+        "Penyebut default harus 1.");
+});
+
+// UT-02 Membuat blok konstanta
+Uji("BlokPersamaan_SukuKonstantaValid", () =>
+{
+    var blok = new BlokPersamaan(
+        JenisBlokPersamaan.SukuKonstanta,
+        "5",
+        "5",
+        5
+    );
+
+    Pastikan(
+        blok.Jenis == JenisBlokPersamaan.SukuKonstanta,
+        "Jenis blok harus suku konstanta."
+    );
+
+    Pastikan(blok.KoefisienAtauNilai == 5,
+        "Nilai konstanta harus 5.");
+
+    Pastikan(!blok.BisaBukaKurung,
+        "Konstanta tidak dapat membuka kurung.");
+});
+
+// UT-03 Pengujian kemampuan diseret
+Uji("BlokPersamaan_BisaDiseretSebagaiSuku", () =>
+{
+    var variabel = new BlokPersamaan(
+        JenisBlokPersamaan.SukuVariabel,
+        "2x", "2x", 2
+    );
+
+    var konstanta = new BlokPersamaan(
+        JenisBlokPersamaan.SukuKonstanta,
+        "4", "4", 4
+    );
+
+    Pastikan(variabel.BisaDiseretSebagaiSuku,
+        "Variabel harus bisa diseret.");
+
+    Pastikan(konstanta.BisaDiseretSebagaiSuku,
+        "Konstanta harus bisa diseret.");
+});
+
+// UT-04 Pengujian kurung distributif
+Uji("BlokPersamaan_KurungDistributif", () =>
+{
+    var variabel = new BlokPersamaan(
+        JenisBlokPersamaan.SukuVariabel,
+        "x", "x", 1
+    );
+
+    var konstanta = new BlokPersamaan(
+        JenisBlokPersamaan.SukuKonstanta,
+        "2", "2", 2
+    );
+
+    var blok = new BlokPersamaan(
+        JenisBlokPersamaan.KurungDistributif,
+        "3(x + 2)",
+        "3(x + 2)",
+        3,
+        punyaFaktorDiseret: true,
+        nilaiFaktorDiseret: 3,
+        sukuDalamKurung: new[] { variabel, konstanta }
+    );
+
+    Pastikan(blok.BisaBukaKurung,
+        "Kurung distributif harus bisa dibuka.");
+
+    Pastikan(!blok.BisaDiseretSebagaiSuku,
+        "Kurung tidak boleh diseret sebagai suku biasa.");
+
+    Pastikan(blok.NilaiFaktorDiseret == 3,
+        "Faktor harus bernilai 3.");
+
+    Pastikan(blok.SukuDalamKurung.Count == 2,
+        "Jumlah suku dalam kurung harus 2.");
+});
+
+// UT-05 Pengujian pecahan majemuk
+Uji("BlokPersamaan_PecahanMajemuk", () =>
+{
+    var variabel = new BlokPersamaan(
+        JenisBlokPersamaan.SukuVariabel,
+        "x", "x", 1
+    );
+
+    var konstanta = new BlokPersamaan(
+        JenisBlokPersamaan.SukuKonstanta,
+        "2", "2", 2
+    );
+
+    var blok = new BlokPersamaan(
+        JenisBlokPersamaan.PecahanMajemuk,
+        "(x + 2)/3",
+        "(x + 2)/3",
+        1,
+        penyebut: 3,
+        punyaFaktorDiseret: true,
+        nilaiFaktorDiseret: 3,
+        faktorAdalahPembagi: true,
+        sukuPembilang: new[] { variabel, konstanta }
+    );
+
+    Pastikan(blok.Penyebut == 3,
+        "Penyebut harus bernilai 3.");
+
+    Pastikan(blok.SukuPembilang.Count == 2,
+        "Jumlah suku pembilang harus 2.");
+
+    Pastikan(blok.FaktorAdalahPembagi,
+        "Faktor harus berupa pembagi.");
+
+    Pastikan(!blok.BisaBukaKurung,
+        "Pecahan tidak dapat membuka kurung.");
+
+    Pastikan(!blok.BisaDiseretSebagaiSuku,
+        "Pecahan tidak boleh diseret sebagai suku biasa.");
+});
+
+// UT-06 Jenis blok tidak valid
+Uji("BlokPersamaan_JenisTidakValid", () =>
+{
+    PastikanMelempar<ArgumentOutOfRangeException>(
+        () => new BlokPersamaan(
+            (JenisBlokPersamaan)99,
+            "x", "x", 1
+        ),
+        "Jenis blok tidak valid harus ditolak."
+    );
+});
+
+// UT-07 Penyebut nol
+Uji("BlokPersamaan_PenyebutNol", () =>
+{
+    PastikanMelempar<ArgumentOutOfRangeException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.SukuVariabel,
+            "x", "x", 1,
+            penyebut: 0
+        ),
+        "Penyebut nol harus ditolak."
+    );
+});
+
+// UT-08 Penyebut negatif
+Uji("BlokPersamaan_PenyebutNegatif", () =>
+{
+    PastikanMelempar<ArgumentOutOfRangeException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.SukuVariabel,
+            "x", "x", 1,
+            penyebut: -2
+        ),
+        "Penyebut negatif harus ditolak."
+    );
+});
+
+// UT-09 Teks tampil kosong
+Uji("BlokPersamaan_TeksTampilKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.SukuVariabel,
+            "", "x", 1
+        ),
+        "Teks tampil kosong harus ditolak."
+    );
+});
+
+// UT-10 Ekspresi suku kosong
+Uji("BlokPersamaan_EkspresiSukuKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.SukuVariabel,
+            "x", "", 1
+        ),
+        "Ekspresi suku kosong harus ditolak."
+    );
+});
+
+// UT-11 Sub-blok mengandung null
+Uji("BlokPersamaan_SubBlokNull", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.PecahanMajemuk,
+            "(x + 2)/3",
+            "(x + 2)/3",
+            1,
+            penyebut: 3,
+            sukuPembilang: new BlokPersamaan[] { null! }
+        ),
+        "Sub-blok pembilang null harus ditolak."
+    );
+
+    PastikanMelempar<ArgumentException>(
+        () => new BlokPersamaan(
+            JenisBlokPersamaan.KurungDistributif,
+            "2(x + 1)",
+            "2(x + 1)",
+            2,
+            sukuDalamKurung: new BlokPersamaan[] { null! }
+        ),
+        "Sub-blok dalam kurung null harus ditolak."
+    );
+});
+
+// UT-12 Pengujian ToString
+Uji("BlokPersamaan_ToString", () =>
+{
+    var blok = new BlokPersamaan(
+        JenisBlokPersamaan.SukuVariabel,
+        "7x", "7x", 7
+    );
+
+    Pastikan(blok.ToString() == "7x",
+        "ToString harus menghasilkan teks tampil.");
+});
+
+Uji("HasilAksiPindahRuas_AksiBerhasil", () =>
+{
+    var hasil = new HasilAksiPindahRuas(
+        true,
+        "x = 5",
+        "Pindahkan konstanta",
+        "Jawaban benar"
+    );
+
+    Pastikan(hasil.Berhasil,
+        "Status aksi harus berhasil.");
+
+    Pastikan(hasil.PersamaanBaru == "x = 5",
+        "Persamaan baru harus sesuai.");
+
+    Pastikan(hasil.LangkahTercatat == "Pindahkan konstanta",
+        "Langkah tercatat harus sesuai.");
+
+    Pastikan(hasil.UmpanBalik == "Jawaban benar",
+        "Umpan balik harus sesuai.");
+
+    Pastikan(hasil.TugasBerikutnya == null,
+        "Tugas berikutnya secara default harus null.");
+});
+
+// UT-02 Aksi gagal
+Uji("HasilAksiPindahRuas_AksiGagal", () =>
+{
+    var hasil = new HasilAksiPindahRuas(
+        false,
+        "x + 2 = 7",
+        "Langkah tidak valid",
+        "Silakan coba lagi"
+    );
+
+    Pastikan(!hasil.Berhasil,
+        "Status aksi harus gagal.");
+
+    Pastikan(hasil.UmpanBalik == "Silakan coba lagi",
+        "Pesan kesalahan harus sesuai.");
+});
+
+// UT-03 Persamaan kosong
+Uji("HasilAksiPindahRuas_PersamaanKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new HasilAksiPindahRuas(
+            true,
+            "",
+            "Pindahkan konstanta",
+            "Benar"
+        ),
+        "Persamaan kosong harus ditolak."
+    );
+});
+
+// UT-04 Langkah kosong
+Uji("HasilAksiPindahRuas_LangkahKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new HasilAksiPindahRuas(
+            true,
+            "x = 5",
+            "   ",
+            "Benar"
+        ),
+        "Langkah kosong harus ditolak."
+    );
+});
+
+// UT-05 Umpan balik kosong
+Uji("HasilAksiPindahRuas_UmpanBalikKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new HasilAksiPindahRuas(
+            true,
+            "x = 5",
+            "Pindahkan konstanta",
+            ""
+        ),
+        "Umpan balik kosong harus ditolak."
+    );
+});
+
+// UT-06 Tugas berikutnya tersedia
+Uji("HasilAksiPindahRuas_TugasBerikutnya", () =>
+{
+    var tugas = new TugasPenyederhanaan(
+        JenisTugasPenyederhanaan.HitungKonstanta,
+        "Hitung 7 - 2",
+        "Hasil",
+        null,
+        5,
+        0,
+        "x = 5",
+        "Menghitung konstanta"
+    );
+
+    var hasil = new HasilAksiPindahRuas(
+        true,
+        "x = 7 - 2",
+        "Pindahkan konstanta",
+        "Lanjutkan penyederhanaan",
+        tugas
+    );
+
+    Pastikan(hasil.TugasBerikutnya == tugas,
+        "Objek tugas berikutnya harus sesuai.");
+
+    Pastikan(hasil.TugasBerikutnya?.TargetNilaiPertama == 5,
+        "Target nilai harus 5.");
+});
+
+// UT-07 Pengujian ToString
+Uji("HasilAksiPindahRuas_ToString", () =>
+{
+    var hasil = new HasilAksiPindahRuas(
+        true,
+        "x = 5",
+        "Langkah selesai",
+        "Jawaban benar"
+    );
+
+    Pastikan(
+        hasil.ToString() == "x = 5: Jawaban benar",
+        "Format ToString tidak sesuai."
+    );
+});
+
+Uji("TugasPenyederhanaan_HitungKonstanta", () =>
+{
+    var tugas = new TugasPenyederhanaan(
+        JenisTugasPenyederhanaan.HitungKonstanta,
+        "Hitung 8 - 3",
+        "Hasil",
+        null,
+        5,
+        0,
+        "x = 5",
+        "Menghitung konstanta"
+    );
+
+    Pastikan(
+        tugas.Jenis ==
+        JenisTugasPenyederhanaan.HitungKonstanta,
+        "Jenis tugas harus hitung konstanta."
+    );
+
+    Pastikan(tugas.TargetNilaiPertama == 5,
+        "Target nilai harus 5.");
+
+    Pastikan(tugas.LabelInputPertama == "Hasil",
+        "Label pertama harus sesuai.");
+
+    Pastikan(tugas.LabelInputKedua == null,
+        "Label kedua harus null.");
+
+    Pastikan(tugas.PersamaanSetelahSelesai == "x = 5",
+        "Persamaan hasil tidak sesuai.");
+
+    Pastikan(tugas.CatatanLangkah == "Menghitung konstanta",
+        "Catatan langkah tidak sesuai.");
+});
+
+// UT-02 Menyederhanakan variabel
+Uji("TugasPenyederhanaan_SederhanakanVariabel", () =>
+{
+    var tugas = new TugasPenyederhanaan(
+        JenisTugasPenyederhanaan.SederhanakanVariabel,
+        "Sederhanakan 2x + 3x",
+        "Koefisien",
+        "   ",
+        5,
+        0,
+        "5x = 10",
+        "Menjumlahkan koefisien"
+    );
+
+    Pastikan(
+        tugas.Jenis ==
+        JenisTugasPenyederhanaan.SederhanakanVariabel,
+        "Jenis tugas tidak sesuai."
+    );
+
+    Pastikan(tugas.TargetNilaiPertama == 5,
+        "Koefisien harus 5.");
+
+    Pastikan(tugas.LabelInputKedua == null,
+        "Label kedua berisi spasi harus menjadi null.");
+
+    Pastikan(tugas.PersamaanSetelahSelesai == "5x = 10",
+        "Persamaan hasil harus sesuai.");
+});
+
+// UT-03 Distributif kurung
+Uji("TugasPenyederhanaan_DistributifKurung", () =>
+{
+    var tugas = new TugasPenyederhanaan(
+        JenisTugasPenyederhanaan.DistributifKurung,
+        "Sederhanakan 3(x + 2)",
+        "Koefisien x",
+        " Konstanta ",
+        3,
+        6,
+        "3x + 6 = 12",
+        "Menerapkan sifat distributif"
+    );
+
+    Pastikan(
+        tugas.Jenis ==
+        JenisTugasPenyederhanaan.DistributifKurung,
+        "Jenis tugas harus distributif kurung."
+    );
+
+    Pastikan(tugas.TargetNilaiPertama == 3,
+        "Koefisien harus 3.");
+
+    Pastikan(tugas.TargetNilaiKedua == 6,
+        "Konstanta harus 6.");
+
+    Pastikan(tugas.LabelInputKedua == "Konstanta",
+        "Spasi tambahan pada label harus dihapus.");
+
+    Pastikan(
+        tugas.PersamaanSetelahSelesai == "3x + 6 = 12",
+        "Persamaan distributif tidak sesuai."
+    );
+});
+
+// UT-04 Jenis tugas tidak valid
+Uji("TugasPenyederhanaan_JenisTidakValid", () =>
+{
+    PastikanMelempar<ArgumentOutOfRangeException>(
+        () => new TugasPenyederhanaan(
+            (JenisTugasPenyederhanaan)99,
+            "Hitung konstanta",
+            "Hasil",
+            null,
+            5,
+            0,
+            "x = 5",
+            "Langkah selesai"
+        ),
+        "Jenis tugas tidak valid harus ditolak."
+    );
+});
+
+// UT-05 Prompt utama kosong
+Uji("TugasPenyederhanaan_PromptKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new TugasPenyederhanaan(
+            JenisTugasPenyederhanaan.HitungKonstanta,
+            "",
+            "Hasil",
+            null,
+            5,
+            0,
+            "x = 5",
+            "Langkah selesai"
+        ),
+        "Prompt kosong harus ditolak."
+    );
+});
+
+// UT-06 Label pertama kosong
+Uji("TugasPenyederhanaan_LabelPertamaKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new TugasPenyederhanaan(
+            JenisTugasPenyederhanaan.HitungKonstanta,
+            "Hitung konstanta",
+            "",
+            null,
+            5,
+            0,
+            "x = 5",
+            "Langkah selesai"
+        ),
+        "Label pertama kosong harus ditolak."
+    );
+});
+
+// UT-07 Persamaan hasil kosong
+Uji("TugasPenyederhanaan_PersamaanKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new TugasPenyederhanaan(
+            JenisTugasPenyederhanaan.HitungKonstanta,
+            "Hitung konstanta",
+            "Hasil",
+            null,
+            5,
+            0,
+            "",
+            "Langkah selesai"
+        ),
+        "Persamaan kosong harus ditolak."
+    );
+});
+
+// UT-08 Catatan langkah kosong
+Uji("TugasPenyederhanaan_CatatanKosong", () =>
+{
+    PastikanMelempar<ArgumentException>(
+        () => new TugasPenyederhanaan(
+            JenisTugasPenyederhanaan.HitungKonstanta,
+            "Hitung konstanta",
+            "Hasil",
+            null,
+            5,
+            0,
+            "x = 5",
+            ""
+        ),
+        "Catatan kosong harus ditolak."
+    );
+});
+
+// UT-09 Pengujian ToString
+Uji("TugasPenyederhanaan_ToString", () =>
+{
+    var tugas = new TugasPenyederhanaan(
+        JenisTugasPenyederhanaan.HitungKonstanta,
+        " Hitung 10 - 5 ",
+        "Hasil",
+        null,
+        5,
+        0,
+        "x = 5",
+        "Langkah selesai"
+    );
+
+    Pastikan(
+        tugas.ToString() == "Hitung 10 - 5",
+        "ToString harus menghasilkan prompt utama tanpa spasi tambahan."
+    );
+});
 Console.WriteLine($"Semua {lulus} pengujian lulus.");
 
 sealed class ModeDummy : ModePembelajaran
