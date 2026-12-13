@@ -433,7 +433,7 @@ Isi dengan `selesai`, `sebagian`, atau `belum`.
 
 | ID | Persyaratan | Status | Catatan |
 |---|---|---|---|
-| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | TULIS_DI_SINI | |
+| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | Selesai |Ide telah disetujui dosen. Aplikasi ditujukan untuk siswa SMP dengan dua mode pembelajaran, tiga tingkat kesulitan, dan generator soal acak dengan minimal 30 variasi soal. |
 | K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | TULIS_DI_SINI | |
 | K6 | Event | TULIS_DI_SINI | |
 | K7 | Logika murni | TULIS_DI_SINI | |
