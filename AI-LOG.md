@@ -45,6 +45,23 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
   - Mengecualikan temuan untuk mode `Equation Solver` karena mode tersebut belum dikembangkan pada tahap ini.
   - Tidak membuat proyek pengujian UI WinForms terpisah agar struktur proyek tetap sederhana; verifikasi dilakukan lewat `Logika.Tests` dan build `Aplikasi.csproj`.
 
+### Perbaikan Bug UI, Modifikasi UI, Parsing Persamaan, & Generator Soal (`EquationSolver` & `DetektifPersamaan`)
+- **Prompt (ringkas):** Menggunakan AI untuk memperbaiki bug visual dan performa UI saat memindahkan komponen persamaan, memodifikasi UI `Detektif Persamaan`, serta membuat kode *parsing* persamaan dan generator soal untuk `EquationSolver`.
+- **Bagian yang dipakai:**
+  - `src/Aplikasi/Layar/UcLayarBelajar.cs` dan `src/Aplikasi/Layar/PanelEkspresiMatematika.cs` (perbaikan ukuran dan keseragaman warna komponen persamaan, *double buffering* dan `SuspendLayout`/`ResumeLayout` untuk menghilangkan *reloading*/flicker, *caching* tata letak teks, kartu bayangan target saat *drag-and-drop*, pilihan operasi lengkap `+`, `-`, `×`, `÷`, serta modifikasi UI `Detektif Persamaan`)
+  - `src/Logika/Mode/EquationSolver.cs` (*parsing* ekspresi persamaan ke blok interaktif, generator soal acak `EquationSolver`, serta `ProsesPindahKomponen`)
+- **Yang diubah dari hasil AI:**
+  - Menyesuaikan tampilan kartu bayangan target saat *drag-and-drop* agar menampilkan kartu `? <komponen>` di sisi tujuan, bukan menggelapkan seluruh panel.
+  - Menyeragamkan warna dan ukuran seluruh komponen persamaan pada papan solver serta mengganti *rendering* teks `PanelEkspresiMatematika` ke GDI+ agar tidak muncul artefak titik di bawah teks.
+  - Memperhalus daftar pilihan operasi pindah ruas agar keempat tanda (`+`, `-`, `×`, `÷`) selalu tersedia untuk suku maupun faktor.
+
 ## Anggota 2
+
+### Penyegaran UI Algequest
+- **Prompt (ringkas):** Memperbarui desain seluruh layar Algequest agar terasa modern, playful, dan cocok untuk Gen Z, menambahkan animasi ringan, serta menjaga fungsi dan alur yang sudah ada.
+- **Bagian yang dipakai:** `src/Aplikasi/FormUtama.cs`, komponen layar di `src/Aplikasi/Layar/`, dan `TemaAlgequest.cs` (palet, kartu/tombol rounded, maskot vektor yang bergerak).
+- **Referensi:** Meninjau kategori Education di Figma Community sebagai arah visual. Hasil dan detail template tidak dapat dimuat (403), jadi tidak menyalin file/desain tertentu.
+- **Yang diubah dari hasil AI:** Menjaga event, pemilihan mode/level/jumlah soal, evaluasi, penyimpanan, dan navigasi tetap sama; perubahan dibatasi pada presentasi visual, microcopy, animasi maskot/hover, serta menghapus kartu statistik dari menu awal.
+- **Verifikasi:** `dotnet build src/Aplikasi/Aplikasi.csproj --no-restore` dan menjalankan aplikasi.
 
 ## Anggota 3

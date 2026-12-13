@@ -9,124 +9,143 @@ public class UcLayarAwal : UserControl
 
     public UcLayarAwal(DataProgres? progres = null)
     {
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 6,
-            Padding = new Padding(40),
+            RowCount = 2,
+            Padding = new Padding(54, 30, 54, 30),
+            BackColor = Color.Transparent,
         };
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutUtama.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        var lblJudul = new Label
-        {
-            Text = "Algequest",
-            Font = new Font("Segoe UI", 36F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
-            AutoSize = true,
-            Anchor = AnchorStyles.None,
-            Margin = new Padding(0, 0, 0, 12),
-        };
-
-        var lblSubjudul = new Label
-        {
-            Text = "Belajar Aljabar Jadi Lebih Seru!",
-            Font = new Font("Segoe UI", 16F, FontStyle.Regular),
-            ForeColor = Color.FromArgb(71, 85, 105),
-            AutoSize = true,
-            Anchor = AnchorStyles.None,
-            Margin = new Padding(0, 0, 0, 24),
-        };
-
-        int totalSkor = progres?.TotalSkor ?? 0;
-        int totalBintang = progres?.TotalBintang ?? 0;
-        int levelSelesai = progres?.LevelSelesai.Count ?? 0;
-
-        var panelDashboard = new FlowLayoutPanel
+        var panelBrand = new FlowLayoutPanel
         {
             AutoSize = true,
-            Anchor = AnchorStyles.None,
-            BackColor = Color.White,
-            Padding = new Padding(24, 14, 24, 14),
-            Margin = new Padding(0, 0, 0, 28),
+            WrapContents = false,
+            Margin = new Padding(0, 0, 0, 18),
+            BackColor = Color.Transparent,
         };
+        var lblLogo = TemaAlgequest.BuatLabel("Algequest", 18F, FontStyle.Bold);
+        lblLogo.Margin = new Padding(0, 4, 14, 0);
+        var lblTag = TemaAlgequest.BuatLabel("BELAJAR ALJABAR, TANPA DRAMA", 9.5F, FontStyle.Bold, TemaAlgequest.Ungu);
+        lblTag.BackColor = TemaAlgequest.Lavender;
+        lblTag.Padding = new Padding(12, 8, 12, 7);
+        lblTag.Margin = new Padding(0, 3, 0, 0);
+        panelBrand.Controls.Add(lblLogo);
+        panelBrand.Controls.Add(lblTag);
 
-        panelDashboard.Controls.Add(BuatKartuStat($"Total Skor: {totalSkor}"));
-        panelDashboard.Controls.Add(BuatKartuStat($"Total Bintang: {totalBintang} ★"));
-        panelDashboard.Controls.Add(BuatKartuStat($"Level Selesai: {levelSelesai}/3"));
+        var panelHero = TemaAlgequest.BuatKartu();
+        panelHero.Dock = DockStyle.Fill;
+        panelHero.Padding = new Padding(42, 34, 34, 34);
+
+        var layoutHero = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+        };
+        layoutHero.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
+        layoutHero.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+
+        var panelHeroKiri = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Padding = new Padding(8, 16, 8, 8),
+        };
+        var lblEyebrow = TemaAlgequest.BuatLabel("MISI KECIL, PROGRES BESAR", 10F, FontStyle.Bold, TemaAlgequest.Coral);
+        lblEyebrow.Margin = new Padding(0, 0, 0, 10);
+        var lblJudul = TemaAlgequest.BuatLabel("Yuk, taklukkan\nsi Alge bareng-bareng.", 34F, FontStyle.Bold);
+        lblJudul.Margin = new Padding(0, 0, 0, 10);
+        var lblSubjudul = TemaAlgequest.BuatLabel(
+            "Latihan aljabar santai, satu langkah setiap kali.",
+            13F,
+            FontStyle.Regular,
+            TemaAlgequest.TeksLembut);
+        lblSubjudul.Margin = new Padding(0, 0, 0, 24);
 
         var panelTombol = new FlowLayoutPanel
         {
-            FlowDirection = FlowDirection.TopDown,
             AutoSize = true,
-            Anchor = AnchorStyles.None,
-            WrapContents = false,
+            WrapContents = true,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 0),
         };
-
-        var btnMulaiBelajar = BuatTombol("Mulai Belajar", Color.FromArgb(37, 99, 235), Color.White);
+        var btnMulaiBelajar = TemaAlgequest.BuatTombol(
+            "Mulai belajar",
+            TemaAlgequest.Ungu,
+            Color.White,
+            new Size(190, 54));
         btnMulaiBelajar.Click += (_, _) => MulaiBelajarDiklik?.Invoke(this, EventArgs.Empty);
 
-        var btnRiwayat = BuatTombol("Riwayat", Color.FromArgb(15, 118, 110), Color.White);
+        var btnRiwayat = TemaAlgequest.BuatTombol(
+            "Riwayat",
+            TemaAlgequest.Lavender,
+            TemaAlgequest.Ungu,
+            new Size(126, 54));
         btnRiwayat.Click += (_, _) => RiwayatDiklik?.Invoke(this, EventArgs.Empty);
-
-        var btnPanduan = BuatTombol("Panduan", Color.White, Color.FromArgb(30, 41, 59));
-        btnPanduan.FlatAppearance.BorderSize = 1;
-        btnPanduan.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
-        btnPanduan.Click += (_, _) => TampilkanPanduan();
-
         panelTombol.Controls.Add(btnMulaiBelajar);
         panelTombol.Controls.Add(btnRiwayat);
-        panelTombol.Controls.Add(btnPanduan);
 
-        layoutUtama.Controls.Add(lblJudul, 0, 1);
-        layoutUtama.Controls.Add(lblSubjudul, 0, 2);
-        layoutUtama.Controls.Add(panelDashboard, 0, 3);
-        layoutUtama.Controls.Add(panelTombol, 0, 4);
+        var btnPanduan = TemaAlgequest.BuatTombol(
+            "Cara main",
+            Color.White,
+            TemaAlgequest.TeksLembut,
+            new Size(126, 42));
+        btnPanduan.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        btnPanduan.Margin = new Padding(0, 4, 0, 0);
+        btnPanduan.Click += (_, _) => TampilkanPanduan();
 
-        Controls.Add(layoutUtama);
-    }
+        panelHeroKiri.Controls.Add(lblEyebrow);
+        panelHeroKiri.Controls.Add(lblJudul);
+        panelHeroKiri.Controls.Add(lblSubjudul);
+        panelHeroKiri.Controls.Add(panelTombol);
+        panelHeroKiri.Controls.Add(btnPanduan);
 
-    private static Label BuatKartuStat(string teks) => new()
-    {
-        Text = teks,
-        Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-        ForeColor = Color.FromArgb(30, 41, 59),
-        AutoSize = true,
-        Margin = new Padding(12, 0, 12, 0),
-    };
-
-    private static Button BuatTombol(string teks, Color warnaLatar, Color warnaTeks)
-    {
-        return new Button
+        var panelMaskot = TemaAlgequest.BuatKartu(TemaAlgequest.Lavender);
+        panelMaskot.Dock = DockStyle.Fill;
+        panelMaskot.Padding = new Padding(18);
+        var layoutMaskot = new TableLayoutPanel
         {
-            Text = teks,
-            Font = new Font("Segoe UI", 15F, FontStyle.Bold),
-            BackColor = warnaLatar,
-            ForeColor = warnaTeks,
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(320, 58),
-            Margin = new Padding(0, 0, 0, 16),
-            Cursor = Cursors.Hand,
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.Transparent,
         };
+        layoutMaskot.RowStyles.Add(new RowStyle(SizeType.Percent, 78F));
+        layoutMaskot.RowStyles.Add(new RowStyle(SizeType.Percent, 22F));
+        layoutMaskot.Controls.Add(new MaskotAlgequest { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) }, 0, 0);
+        var lblMaskot = TemaAlgequest.BuatLabel("Si Alge nggak gigit, kok.", 12F, FontStyle.Bold, TemaAlgequest.Ungu);
+        lblMaskot.Anchor = AnchorStyles.None;
+        layoutMaskot.Controls.Add(lblMaskot, 0, 1);
+        panelMaskot.Controls.Add(layoutMaskot);
+
+        layoutHero.Controls.Add(panelHeroKiri, 0, 0);
+        layoutHero.Controls.Add(panelMaskot, 1, 0);
+        panelHero.Controls.Add(layoutHero);
+
+        layoutUtama.Controls.Add(panelBrand, 0, 0);
+        layoutUtama.Controls.Add(panelHero, 0, 1);
+        Controls.Add(layoutUtama);
     }
 
     private static void TampilkanPanduan()
     {
         const string panduan =
             "Selamat datang di Algequest!\n\n" +
-            "1. Klik 'Mulai Belajar' untuk memilih mode dan tingkat kesulitan.\n" +
+            "1. Klik 'Mulai belajar' untuk memilih mode dan tingkat kesulitan.\n" +
             "2. Mode Detektif Persamaan: temukan langkah yang salah pada penyelesaian aljabar.\n" +
             "3. Mode Equation Solver: selesaikan persamaan dan temukan nilai variabel yang benar.\n" +
             "4. Klik 'Riwayat' untuk melihat progres dan catatan latihanmu.";
 
-        MessageBox.Show(panduan, "Panduan Bermain Algequest", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(panduan, "Cara main Algequest", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }

@@ -12,7 +12,7 @@ public class UcUmpanBalik : UserControl
         ArgumentNullException.ThrowIfNull(hasil);
         ArgumentNullException.ThrowIfNull(soal);
 
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
@@ -20,7 +20,8 @@ public class UcUmpanBalik : UserControl
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 6,
-            Padding = new Padding(60, 40, 60, 40),
+            Padding = new Padding(54, 28, 54, 28),
+            BackColor = Color.Transparent,
         };
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -31,9 +32,9 @@ public class UcUmpanBalik : UserControl
 
         var lblStatus = new Label
         {
-            Text = hasil.Benar ? "Benar!" : "Belum Tepat",
-            Font = new Font("Segoe UI", 26F, FontStyle.Bold),
-            ForeColor = hasil.Benar ? Color.FromArgb(21, 128, 61) : Color.FromArgb(185, 28, 28),
+            Text = hasil.Benar ? "Nice, benar!" : "Belum pas—coba lagi!",
+            Font = new Font("Segoe UI", 25F, FontStyle.Bold),
+            ForeColor = hasil.Benar ? Color.FromArgb(34, 151, 117) : Color.FromArgb(205, 83, 89),
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 8),
         };
@@ -41,16 +42,16 @@ public class UcUmpanBalik : UserControl
         var lblPoin = new Label
         {
             Text = $"Poin diperoleh: +{hasil.PoinDiperoleh}",
-            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
+            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.Tinta,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 20),
         };
 
         var lblUmpanBalik = new PanelEkspresiMatematika(
             hasil.UmpanBalik,
-            new Font("Segoe UI", 15F, FontStyle.Regular),
-            Color.FromArgb(51, 65, 85),
+            new Font("Segoe UI", 14F, FontStyle.Regular),
+            TemaAlgequest.Tinta,
             1200)
         {
             Margin = new Padding(0, 0, 0, 24),
@@ -67,8 +68,8 @@ public class UcUmpanBalik : UserControl
                 FlowDirection = FlowDirection.TopDown,
                 AutoSize = true,
                 WrapContents = false,
-                BackColor = Color.FromArgb(254, 242, 242),
-                Padding = new Padding(20),
+                BackColor = Color.FromArgb(255, 242, 239),
+                Padding = new Padding(22),
                 Margin = new Padding(0, 0, 0, 20),
             };
 
@@ -79,7 +80,7 @@ public class UcUmpanBalik : UserControl
                 {
                     Text = "Penjelasan:",
                     Font = new Font("Segoe UI", 15F, FontStyle.Bold),
-                    ForeColor = Color.FromArgb(153, 27, 27),
+                    ForeColor = Color.FromArgb(180, 77, 78),
                     AutoSize = true,
                     Margin = new Padding(0, 0, 0, 8),
                 };
@@ -87,7 +88,7 @@ public class UcUmpanBalik : UserControl
                 var lblPenjelasan = new PanelEkspresiMatematika(
                     soal.Penjelasan,
                     new Font("Segoe UI", 14F, FontStyle.Regular),
-                    Color.FromArgb(30, 41, 59),
+                    TemaAlgequest.Tinta,
                     1140)
                 {
                     Margin = new Padding(0, 0, 0, 12),
@@ -104,7 +105,7 @@ public class UcUmpanBalik : UserControl
                 {
                     Text = "Langkah yang perlu diperhatikan (salah):",
                     Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-                    ForeColor = Color.FromArgb(153, 27, 27),
+                    ForeColor = Color.FromArgb(180, 77, 78),
                     AutoSize = true,
                     Margin = new Padding(0, 0, 0, 6),
                 };
@@ -116,7 +117,7 @@ public class UcUmpanBalik : UserControl
                     var lblLangkah = new PanelEkspresiMatematika(
                         $"• Langkah {nomorTampil}: {langkah.Ekspresi} ({langkah.Keterangan})",
                         new Font("Segoe UI", 14F, FontStyle.Regular),
-                        Color.FromArgb(30, 41, 59),
+                        TemaAlgequest.Tinta,
                         1140)
                     {
                         Margin = new Padding(0, 0, 0, 6),
@@ -128,40 +129,31 @@ public class UcUmpanBalik : UserControl
             layoutUtama.Controls.Add(panelPenjelasan, 0, 3);
         }
 
+        var maskot = new MaskotAlgequest
+        {
+            Size = new Size(144, 144),
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(0, 8, 0, 8),
+        };
+        layoutUtama.Controls.Add(maskot, 0, 4);
+
         var panelAksi = new FlowLayoutPanel
         {
             AutoSize = true,
             WrapContents = false,
         };
 
-        var btnLanjut = new Button
-        {
-            Text = "Lanjut",
-            Font = new Font("Segoe UI", 15F, FontStyle.Bold),
-            BackColor = Color.FromArgb(37, 99, 235),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(220, 56),
-            Cursor = Cursors.Hand,
-        };
+        var btnLanjut = TemaAlgequest.BuatTombol("Lanjut", TemaAlgequest.Ungu, Color.White, new Size(220, 54));
         btnLanjut.Click += (_, _) => LanjutDiklik?.Invoke(this, EventArgs.Empty);
         panelAksi.Controls.Add(btnLanjut);
 
         if (modeEndless)
         {
-            var btnKeluar = new Button
-            {
-                Text = "Keluar Sesi",
-                Font = new Font("Segoe UI", 15F, FontStyle.Bold),
-                BackColor = Color.FromArgb(254, 242, 242),
-                ForeColor = Color.FromArgb(185, 28, 28),
-                FlatStyle = FlatStyle.Flat,
-                Size = new Size(190, 56),
-                Margin = new Padding(16, 0, 0, 0),
-                Cursor = Cursors.Hand,
-            };
-            btnKeluar.FlatAppearance.BorderSize = 1;
-            btnKeluar.FlatAppearance.BorderColor = Color.FromArgb(185, 28, 28);
+            var btnKeluar = TemaAlgequest.BuatTombol(
+                "Keluar sesi",
+                Color.FromArgb(255, 235, 235),
+                Color.FromArgb(185, 55, 55),
+                new Size(180, 54));
             btnKeluar.Click += (_, _) => KeluarDiklik?.Invoke(this, EventArgs.Empty);
             panelAksi.Controls.Add(btnKeluar);
         }

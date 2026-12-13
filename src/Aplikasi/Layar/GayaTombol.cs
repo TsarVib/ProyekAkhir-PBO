@@ -4,9 +4,10 @@ internal static class GayaTombol
 {
     public static void AturPilihan(Button tombol, bool terpilih)
     {
-        tombol.BackColor = terpilih ? Color.FromArgb(219, 234, 254) : Color.White;
-        tombol.ForeColor = terpilih ? Color.FromArgb(30, 64, 175) : Color.FromArgb(30, 41, 59);
-        tombol.FlatAppearance.BorderColor = terpilih ? Color.FromArgb(37, 99, 235) : Color.FromArgb(100, 116, 139);
+        tombol.BackColor = terpilih ? TemaAlgequest.Lavender : Color.White;
+        tombol.ForeColor = terpilih ? TemaAlgequest.Ungu : TemaAlgequest.Tinta;
+        tombol.FlatAppearance.BorderColor = terpilih ? TemaAlgequest.Ungu : TemaAlgequest.Garis;
         tombol.FlatAppearance.BorderSize = terpilih ? 2 : 1;
+        tombol.Invalidate();
     }
 }

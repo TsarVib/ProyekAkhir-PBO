@@ -1,12 +1,13 @@
 namespace Logika;
 
-public class PengelolaSesi
+public class PengelolaSesi : IDisposable
 {
     private const int MaksPercobaanSoalUnik = 10;
 
     private readonly ModePembelajaran _modeAktif;
     private readonly int? _targetJumlahSoal;
     private readonly List<Soal> _daftarSoalSesi = new();
+    private bool _sudahDibuang;
 
     public TingkatKesulitan LevelAktif { get; private set; }
     public bool ModeEndless => _targetJumlahSoal is null;
@@ -18,7 +19,12 @@ public class PengelolaSesi
     public int JumlahBenar { get; private set; }
     public bool SesiSelesai { get; private set; }
 
-    public PengelolaSesi(ModePembelajaran mode, TingkatKesulitan level, int? jumlahSoal = null)
+    public PengelolaSesi(ModePembelajaran mode, TingkatKesulitan level)
+        : this(mode, level, null)
+    {
+    }
+
+    public PengelolaSesi(ModePembelajaran mode, TingkatKesulitan level, int? jumlahSoal)
     {
         _modeAktif = mode ?? throw new ArgumentNullException(nameof(mode));
 
@@ -34,6 +40,7 @@ public class PengelolaSesi
 
     public void MulaiSesi()
     {
+        ObjectDisposedException.ThrowIf(_sudahDibuang, this);
         _daftarSoalSesi.Clear();
         JumlahSoalDijawab = 0;
         SkorSesi = 0;
@@ -44,6 +51,7 @@ public class PengelolaSesi
 
     public HasilEvaluasi KirimJawaban(string jawaban)
     {
+        ObjectDisposedException.ThrowIf(_sudahDibuang, this);
         if (SesiSelesai)
             throw new InvalidOperationException("Sesi sudah selesai.");
         if (SoalSaatIni is null)
@@ -70,6 +78,7 @@ public class PengelolaSesi
 
     public void LewatiSoal()
     {
+        ObjectDisposedException.ThrowIf(_sudahDibuang, this);
         if (SesiSelesai)
             throw new InvalidOperationException("Sesi sudah selesai.");
         if (SoalSaatIni is null)
@@ -80,6 +89,7 @@ public class PengelolaSesi
 
     public void SelesaikanSesi()
     {
+        ObjectDisposedException.ThrowIf(_sudahDibuang, this);
         if (SoalSaatIni is null && JumlahSoalDijawab == 0)
             throw new InvalidOperationException("Sesi belum dimulai.");
 
@@ -98,5 +108,15 @@ public class PengelolaSesi
 
         _daftarSoalSesi.Add(kandidat);
         return kandidat;
+    }
+
+    public void Dispose()
+    {
+        if (_sudahDibuang)
+            return;
+
+        _sudahDibuang = true;
+        _daftarSoalSesi.Clear();
+        SoalSaatIni = null;
     }
 }

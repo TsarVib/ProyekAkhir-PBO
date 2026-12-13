@@ -10,7 +10,7 @@ public class UcHistory : UserControl
     {
         ArgumentNullException.ThrowIfNull(riwayat);
 
-        BackColor = Color.FromArgb(245, 247, 250);
+        TemaAlgequest.TerapkanLatar(this);
         Dock = DockStyle.Fill;
 
         var layoutUtama = new TableLayoutPanel
@@ -18,7 +18,8 @@ public class UcHistory : UserControl
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 4,
-            Padding = new Padding(60, 40, 60, 40),
+            Padding = new Padding(54, 28, 54, 28),
+            BackColor = Color.Transparent,
         };
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -28,8 +29,8 @@ public class UcHistory : UserControl
         var lblJudul = new Label
         {
             Text = "Riwayat Latihan",
-            Font = new Font("Segoe UI", 24F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(30, 41, 59),
+            Font = new Font("Segoe UI", 25F, FontStyle.Bold),
+            ForeColor = TemaAlgequest.Tinta,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 8),
         };
@@ -37,8 +38,8 @@ public class UcHistory : UserControl
         var lblPetunjuk = new Label
         {
             Text = "Daftar hasil sesi latihan yang telah kamu selesaikan (hanya baca).",
-            Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-            ForeColor = Color.FromArgb(71, 85, 105),
+            Font = new Font("Segoe UI", 13F, FontStyle.Regular),
+            ForeColor = TemaAlgequest.TeksLembut,
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 20),
         };
@@ -54,13 +55,29 @@ public class UcHistory : UserControl
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
             BackgroundColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle,
-            Font = new Font("Segoe UI", 14F, FontStyle.Regular),
-            RowTemplate = { Height = 42 },
+            BorderStyle = BorderStyle.None,
+            Font = new Font("Segoe UI", 12F, FontStyle.Regular),
+            RowTemplate = { Height = 48 },
             ColumnHeadersHeight = 48,
-            Margin = new Padding(0, 0, 0, 20),
+            Margin = new Padding(0),
+            GridColor = TemaAlgequest.Garis,
+            EnableHeadersVisualStyles = false,
+            CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+            ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+            AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None,
+            AllowUserToOrderColumns = false,
+            MultiSelect = false,
         };
-        tabel.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+        tabel.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+        tabel.ColumnHeadersDefaultCellStyle.BackColor = TemaAlgequest.Ungu;
+        tabel.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        tabel.ColumnHeadersDefaultCellStyle.Padding = new Padding(12, 0, 8, 0);
+        tabel.DefaultCellStyle.BackColor = Color.White;
+        tabel.DefaultCellStyle.ForeColor = TemaAlgequest.Tinta;
+        tabel.DefaultCellStyle.SelectionBackColor = TemaAlgequest.Lavender;
+        tabel.DefaultCellStyle.SelectionForeColor = TemaAlgequest.Tinta;
+        tabel.DefaultCellStyle.Padding = new Padding(12, 0, 8, 0);
+        tabel.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 248, 255);
 
         tabel.Columns.Add("Tanggal", "Tanggal");
         tabel.Columns.Add("Mode", "Mode");
@@ -78,18 +95,7 @@ public class UcHistory : UserControl
                 $"{item.JumlahBenar}/{item.TotalSoal}");
         }
 
-        var btnKembali = new Button
-        {
-            Text = "Kembali",
-            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(30, 41, 59),
-            FlatStyle = FlatStyle.Flat,
-            Size = new Size(180, 54),
-            Cursor = Cursors.Hand,
-        };
-        btnKembali.FlatAppearance.BorderSize = 1;
-        btnKembali.FlatAppearance.BorderColor = Color.FromArgb(100, 116, 139);
+        var btnKembali = TemaAlgequest.BuatTombol("Kembali", Color.White, TemaAlgequest.Tinta, new Size(150, 50));
         btnKembali.Click += (_, _) => KembaliDiklik?.Invoke(this, EventArgs.Empty);
 
         layoutUtama.Controls.Add(lblJudul, 0, 0);
@@ -100,18 +106,26 @@ public class UcHistory : UserControl
             var lblKosong = new Label
             {
                 Text = "Belum ada riwayat latihan. Selesaikan satu sesi belajar untuk melihat catatanmu di sini.",
-                Font = new Font("Segoe UI", 15F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(71, 85, 105),
+                Font = new Font("Segoe UI", 13F, FontStyle.Regular),
+                ForeColor = TemaAlgequest.TeksLembut,
                 BackColor = Color.White,
                 Padding = new Padding(24),
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left,
             };
-            layoutUtama.Controls.Add(lblKosong, 0, 2);
+            var kartuKosong = TemaAlgequest.BuatKartu();
+            kartuKosong.AutoSize = true;
+            kartuKosong.Controls.Add(lblKosong);
+            layoutUtama.Controls.Add(kartuKosong, 0, 2);
         }
         else
         {
-            layoutUtama.Controls.Add(tabel, 0, 2);
+            var kartuTabel = TemaAlgequest.BuatKartu();
+            kartuTabel.Dock = DockStyle.Fill;
+            kartuTabel.Padding = new Padding(12);
+            kartuTabel.Margin = new Padding(0, 0, 0, 20);
+            kartuTabel.Controls.Add(tabel);
+            layoutUtama.Controls.Add(kartuTabel, 0, 2);
         }
 
         layoutUtama.Controls.Add(btnKembali, 0, 3);
